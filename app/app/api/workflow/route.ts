@@ -297,14 +297,14 @@ async function callGemini(
   userMessage: string
 ): Promise<string> {
   const genai = new GoogleGenAI({ apiKey });
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   
   const fullPrompt = `${systemPrompt}\n\n${userMessage}`;
   
   let lastError: any = null;
-  const maxRetries = 2;
+  const maxAttempts = 3;
   
-  for (let attempt = 0; attempt < maxRetries; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
       const response = await genai.models.generateContent({
         model,
@@ -328,12 +328,16 @@ async function callGemini(
     } catch (error: any) {
       lastError = error;
       
-      const isRateLimit = error?.status === 429 || 
+      const isRetryable = error?.status === 429 || 
+                          error?.status === 503 ||
                           error?.message?.includes('429') || 
+                          error?.message?.includes('503') ||
                           error?.message?.toLowerCase().includes('rate') ||
-                          error?.message?.toLowerCase().includes('quota');
+                          error?.message?.toLowerCase().includes('quota') ||
+                          error?.message?.toLowerCase().includes('high demand') ||
+                          error?.message?.toLowerCase().includes('overloaded');
       
-      if (isRateLimit && attempt < maxRetries - 1) {
+      if (isRetryable && attempt < maxAttempts - 1) {
         const backoffMs = 2000 * (attempt + 1);
         await sleep(backoffMs);
         continue;
@@ -499,12 +503,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const isRateLimit = error?.status === 429 || 
-                        error?.message?.includes('429') || 
-                        error?.message?.toLowerCase().includes('rate') ||
-                        error?.message?.toLowerCase().includes('quota');
+    const isOverloaded = error?.status === 429 || 
+                         error?.status === 503 ||
+                         error?.message?.includes('429') || 
+                         error?.message?.includes('503') ||
+                         error?.message?.toLowerCase().includes('rate') ||
+                         error?.message?.toLowerCase().includes('quota') ||
+                         error?.message?.toLowerCase().includes('high demand') ||
+                         error?.message?.toLowerCase().includes('overloaded');
     
-    if (isRateLimit) {
+    if (isOverloaded) {
       return NextResponse.json(
         { error: 'El servicio de IA está temporalmente saturado. Espere un momento e intente de nuevo. Si usa el tier gratuito de Gemini, los límites son bajos — intente en 1-2 minutos.' },
         { status: 429 }

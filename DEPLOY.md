@@ -44,7 +44,7 @@ Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model to use |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model to use |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Claude model to use |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model (if using OpenAI) |
 | `PORT` | `3000` | Server port |
@@ -52,9 +52,9 @@ Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-
 ### Cost Estimates
 
 **Google Gemini (Recommended for demos - FREE tier available)**:
-- Gemini 2.5 Flash: Free tier with rate limits, or pay-as-you-go
+- Gemini 3.5 Flash Lite: Free tier with rate limits, or pay-as-you-go
 - Free tier limits: ~15 requests/minute, ~1M tokens/day
-- Includes automatic retry with backoff for rate limits
+- Includes automatic retry with backoff for rate limits and high-demand errors
 - **Cost for demos**: $0 on free tier
 
 **Anthropic Claude**:
