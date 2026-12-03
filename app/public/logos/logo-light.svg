@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <title>LegOp</title>
+  <!-- Light variant for dark backgrounds: Light blue (#8DBBFF) -->
+  <path 
+    d="M88 424 Q88 104 272 104" 
+    fill="none" 
+    stroke="#8DBBFF" 
+    stroke-width="52" 
+    stroke-linecap="round"
+  />
+  <circle cx="308" cy="104" r="44" fill="#8DBBFF" />
+</svg>
