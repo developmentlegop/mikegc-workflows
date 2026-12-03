@@ -181,6 +181,8 @@ export default function AnalysisPage() {
   const [startTime, setStartTime] = useState<number | null>(null);
   const [processingTime, setProcessingTime] = useState<number | null>(null);
 
+  const MAX_INPUT_LENGTH = 100000;
+
   const getActiveContent = (): { content: string; name: string } | null => {
     if (inputMode === 'demo' && selectedDemo) {
       const demo = demoContracts.find(d => d.id === selectedDemo);
@@ -189,13 +191,14 @@ export default function AnalysisPage() {
     if (inputMode === 'upload' && uploadedContent) {
       return { content: uploadedContent, name: uploadedFileName };
     }
-    if (inputMode === 'paste' && pastedContent.trim().length >= 50) {
+    if (inputMode === 'paste' && pastedContent.trim().length >= 50 && pastedContent.length <= MAX_INPUT_LENGTH) {
       return { content: pastedContent, name: 'Documento pegado' };
     }
     return null;
   };
 
-  const canAnalyze = getActiveContent() !== null;
+  const isPasteOverLimit = inputMode === 'paste' && pastedContent.length > MAX_INPUT_LENGTH;
+  const canAnalyze = getActiveContent() !== null && !isPasteOverLimit;
 
   const handleAnalysis = async () => {
     const activeContent = getActiveContent();
@@ -488,10 +491,11 @@ Por ejemplo, copie y pegue el contenido de un PDF o documento Word que contenga 
             </Button>
 
             {!canAnalyze && (
-              <p className="text-xs text-center text-gray-500">
+              <p className={`text-xs text-center ${isPasteOverLimit ? 'text-red-600 font-medium' : 'text-gray-500'}`}>
                 {inputMode === 'demo' && 'Seleccione un contrato de demostración'}
                 {inputMode === 'upload' && 'Suba un archivo para continuar'}
-                {inputMode === 'paste' && 'Pegue al menos 50 caracteres de texto'}
+                {inputMode === 'paste' && isPasteOverLimit && 'El texto excede el límite de 100,000 caracteres'}
+                {inputMode === 'paste' && !isPasteOverLimit && 'Pegue al menos 50 caracteres de texto'}
               </p>
             )}
 
