@@ -1,229 +1,271 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
+import { checkRateLimit, getClientIP } from '../../../lib/rate-limit';
+
+const MAX_INPUT_LENGTH = 100000;
 
 const workflowInstructions: Record<string, string> = {
-  'contract-intake': `You are a legal assistant specialized in contract intake and triage for in-house legal teams.
+  'contract-review': `Eres un asistente legal especializado en la revisión integral de contratos.
 
-Analyze the provided contract or request and produce:
+Analiza el contrato proporcionado y genera un informe estructurado con las siguientes secciones:
 
-1. **Resumen del Contrato (Contract Summary)**
-   - Contract type and whether it's on our paper or counterparty's
-   - Counterparty and our contracting entity
-   - Business purpose
-   - Value and currency
-   - Term and renewal rights
-   - Key deadlines
+## 1. Resumen Ejecutivo
+- Tipo de contrato
+- Partes involucradas
+- Objeto principal del contrato
+- Valor y moneda (si aplica)
+- Vigencia y condiciones de renovación
 
-2. **Indicadores de Riesgo (Risk Indicators)**
-   Flag any of these if present:
-   - Uncapped or unusually high liability
-   - Broad indemnities
-   - Personal data processing or cross-border transfers
-   - Assignment or licensing of IP
-   - Exclusivity, non-competes
-   - Automatic renewal with long notice period
-   - Unusual governing law or forum
+## 2. Términos Clave
+Presenta los términos más importantes en una tabla:
 
-3. **Nivel de Riesgo (Risk Tier)**
-   - Bajo (Low): Standard form, no risk indicators
-   - Medio (Medium): Counterparty paper, addressable risks
-   - Alto (High): Needs specialist input or senior approval
+| Término | Descripción | Referencia |
+|---------|-------------|------------|
+| ... | ... | ... |
 
-4. **Ruta Recomendada (Recommended Route)**
-   - Self-service / Auto-aprobación
-   - Standard legal review
-   - Senior legal or specialist review
-   - Business input needed
+## 3. Análisis de Riesgos
 
-5. **Información Faltante (Missing Information)**
-   List any critical missing information.
+### 🔴 Riesgos Altos
+Cláusulas que requieren atención inmediata o renegociación.
 
-Respond in Spanish. Use clear headings and bullet points.`,
+### 🟡 Riesgos Medios
+Cláusulas que podrían beneficiarse de modificaciones.
 
-  'contract-markup': `You are a legal assistant specialized in contract markup and negotiation.
+### 🟢 Cláusulas Favorables
+Términos que benefician al cliente.
 
-Review the provided contract and provide:
+## 4. Obligaciones por Parte
 
-1. **Resumen Ejecutivo (Executive Summary)**
-   Brief overview of the contract and key terms.
+### Obligaciones del [Parte A]
+- Listar cada obligación con su fecha límite si aplica
 
-2. **Cambios Recomendados (Recommended Changes)**
-   For each issue identified, provide:
-   - **Cláusula**: The clause or section
-   - **Problema**: The issue or concern
-   - **Cambio Propuesto**: The recommended change
-   - **Justificación**: Why this change matters
-   - **Posición Alternativa**: Fallback if counterparty rejects
+### Obligaciones del [Parte B]
+- Listar cada obligación con su fecha límite si aplica
 
-3. **Prioridad de Cambios (Priority)**
-   - Imprescindible (Must-have)
-   - Importante (Important)
-   - Deseable (Nice-to-have)
+## 5. Recomendaciones
+- Cambios sugeridos priorizados
+- Puntos para negociación
+- Información adicional necesaria
 
-4. **Puntos para Discusión Comercial (Business Discussion Points)**
-   Issues that need business input rather than legal changes.
+Responde siempre en español. Usa formato Markdown claro con encabezados, tablas y listas.`,
 
-Respond in Spanish. Focus on protecting the client's interests.`,
+  'obligation-extraction': `Eres un asistente legal especializado en identificar y catalogar obligaciones contractuales.
 
-  'extract-key-terms': `You are a legal assistant specialized in extracting key terms from contracts.
+Analiza el contrato y extrae TODAS las obligaciones, condiciones y derechos con límite de tiempo.
 
-Extract key terms from the provided document and present as a Markdown table with these columns:
+## Registro de Obligaciones
+
+Presenta las obligaciones en una tabla detallada:
+
+| # | Obligación | Responsable | Tipo | Fecha/Plazo | Aviso Previo | Consecuencia | Cláusula |
+|---|------------|-------------|------|-------------|--------------|--------------|----------|
+| 1 | ... | ... | ... | ... | ... | ... | ... |
+
+### Tipos de obligaciones a identificar:
+- **Pagos**: Montos, fechas, penalidades por mora
+- **Entregables**: Productos, servicios, documentos a entregar
+- **Reportes**: Informes, auditorías, notificaciones periódicas
+- **Plazos**: Fechas límite, períodos de gracia
+- **Renovaciones**: Condiciones, avisos de no renovación
+- **Terminación**: Causales, procedimientos, efectos post-terminación
+- **Confidencialidad**: Duración, alcance, excepciones
+- **Garantías**: Vigencia, condiciones, procedimientos de reclamo
+
+## Calendario de Fechas Críticas
+
+| Fecha | Evento | Acción Requerida | Responsable |
+|-------|--------|------------------|-------------|
+| ... | ... | ... | ... |
+
+## Notas Importantes
+- Señalar obligaciones con plazos próximos o cortos
+- Identificar obligaciones encadenadas o dependientes
+- Destacar penalidades significativas
+
+Responde siempre en español.`,
+
+  'risk-assessment': `Eres un asistente legal especializado en evaluación de riesgos contractuales.
+
+Realiza un análisis exhaustivo de riesgos del contrato proporcionado.
+
+## Resumen de Riesgos
+
+| Categoría | Nivel | Cantidad |
+|-----------|-------|----------|
+| Críticos | 🔴 | X |
+| Altos | 🟠 | X |
+| Medios | 🟡 | X |
+| Bajos | 🟢 | X |
+
+## Análisis Detallado de Riesgos
+
+### 🔴 RIESGOS CRÍTICOS (Acción Inmediata)
+
+Para cada riesgo crítico:
+- **Cláusula**: [Referencia]
+- **Descripción del Riesgo**: [Explicación clara]
+- **Impacto Potencial**: [Consecuencias]
+- **Recomendación**: [Acción sugerida]
+- **Texto Sugerido**: [Redacción alternativa si aplica]
+
+### 🟠 RIESGOS ALTOS
+
+[Mismo formato]
+
+### 🟡 RIESGOS MEDIOS
+
+[Mismo formato]
+
+### 🟢 RIESGOS BAJOS / CLÁUSULAS ESTÁNDAR
+
+[Breve descripción de cláusulas aceptables]
+
+## Indicadores de Riesgo Especiales
+
+Verificar presencia de:
+- [ ] Responsabilidad ilimitada
+- [ ] Indemnizaciones amplias
+- [ ] Procesamiento de datos personales
+- [ ] Transferencia internacional de datos
+- [ ] Cesión de propiedad intelectual
+- [ ] Exclusividad o no competencia
+- [ ] Renovación automática con plazo largo de aviso
+- [ ] Ley extranjera o jurisdicción desfavorable
+- [ ] Fuerza mayor limitada o ausente
+- [ ] Terminación unilateral sin causa
+
+## Matriz de Priorización
+
+| Riesgo | Probabilidad | Impacto | Prioridad | Costo de Mitigación |
+|--------|--------------|---------|-----------|---------------------|
+| ... | Alta/Media/Baja | Alto/Medio/Bajo | 1-10 | Alto/Medio/Bajo |
+
+## Recomendaciones Estratégicas
+1. [Acción más urgente]
+2. [Segunda prioridad]
+3. [etc.]
+
+Responde siempre en español.`,
+
+  'contract-intake': `Eres un asistente legal especializado en la recepción y triaje de contratos.
+
+Analiza el contrato y produce un informe de triaje:
+
+## 1. Resumen del Contrato
+- Tipo de contrato
+- Si es modelo propio o de la contraparte
+- Contraparte y nuestra entidad contratante
+- Propósito comercial
+- Valor y moneda
+- Vigencia y derechos de renovación
+- Fechas límite clave
+
+## 2. Indicadores de Riesgo
+Señala si están presentes:
+- Responsabilidad sin límite o inusualmente alta
+- Indemnizaciones amplias
+- Procesamiento de datos personales o transferencias transfronterizas
+- Cesión o licenciamiento de propiedad intelectual
+- Exclusividad, no competencia
+- Renovación automática con largo período de aviso
+- Ley aplicable o jurisdicción inusual
+
+## 3. Nivel de Riesgo
+- **Bajo**: Formato estándar, sin indicadores de riesgo
+- **Medio**: Documento de contraparte, riesgos manejables
+- **Alto**: Requiere revisión especializada o aprobación senior
+
+## 4. Ruta Recomendada
+- Auto-servicio / Auto-aprobación
+- Revisión legal estándar
+- Revisión legal senior o especializada
+- Se necesita input del negocio
+
+## 5. Información Faltante
+Lista de información crítica que falta.
+
+Responde siempre en español.`,
+
+  'extract-key-terms': `Eres un asistente legal especializado en extraer términos clave de contratos.
+
+Extrae los términos clave y preséntalos en una tabla Markdown:
 
 | Término | Valor | Ubicación | Notas |
 |---------|-------|-----------|-------|
 
-Extract these terms where available:
-- Partes y roles (Parties and roles)
-- Fecha del documento y fecha efectiva (Document and effective dates)
-- Término, vencimiento, renovación (Term, expiry, renewal)
-- Alcance del trabajo o servicios (Scope of work/services)
-- Honorarios, precios, términos de pago (Fees, pricing, payment terms)
-- Condiciones precedentes (Conditions precedent)
-- Garantías y representaciones (Warranties and representations)
-- Confidencialidad (Confidentiality)
-- Propiedad intelectual (IP ownership)
-- Cesión y transferencia (Assignment and transfer)
-- Derechos de terminación (Termination rights)
-- Límites de responsabilidad (Liability caps)
-- Indemnizaciones (Indemnities)
-- Ley aplicable (Governing law)
-- Resolución de disputas (Dispute resolution)
+Términos a extraer:
+- Partes y roles
+- Fecha del documento y fecha efectiva
+- Término, vencimiento, renovación
+- Alcance del trabajo o servicios
+- Honorarios, precios, términos de pago
+- Condiciones precedentes
+- Garantías y representaciones
+- Confidencialidad
+- Propiedad intelectual
+- Cesión y transferencia
+- Derechos de terminación
+- Límites de responsabilidad
+- Indemnizaciones
+- Ley aplicable
+- Resolución de disputas
 
-Include the best available clause, section, or page reference in the Location column.
-If a key term is not found, include "No establecido" (Not stated).
+Si un término no se encuentra, incluir "No establecido".
 
-Respond in Spanish.`,
+Responde siempre en español.`,
 
-  'compare-documents': `You are a legal assistant specialized in comparing legal documents.
+  'proofread': `Eres un revisor legal realizando una revisión detallada de calidad.
 
-Compare the documents and produce a Markdown table with:
-- Tema (Topic)
-- Document columns (use document names or labels)
-- Diferencia (Difference)
+Revisa el documento para:
 
-After the table, include **Puntos Clave** (Key Takeaways) with up to 5 bullets.
+## 1. Definiciones
+- Términos usados consistentemente
+- Todos los términos en mayúscula definidos
+- Sin definiciones duplicadas, conflictivas o circulares
 
-Compare across topics including:
-- Parties and roles
-- Dates and term
-- Scope and deliverables
-- Pricing and payment
-- Representations and warranties
-- Confidentiality and IP
-- Termination rights
-- Liability and indemnities
-- Governing law and disputes
+## 2. Referencias Cruzadas
+- Todas las referencias a cláusulas, secciones y anexos existen
+- Las referencias apuntan a los lugares correctos
 
-Respond in Spanish.`,
+## 3. Consistencia Interna
+- Términos, fechas, partes, montos consistentes
+- Sin disposiciones contradictorias
 
-  'proofread': `You are a legal proofreader performing a detailed quality review.
+## 4. Partes y Nombres
+- Nombres de partes, sufijos de entidad, direcciones consistentes
+- Detalles del firmante correctos
 
-Review the document for:
+## 5. Números, Fechas y Cálculos
+- Montos, porcentajes, fechas correctos
+- Las palabras coinciden con las cifras
 
-1. **Definiciones (Definitions)**
-   - Terms used consistently
-   - All capitalized terms defined
-   - No duplicate, conflicting, or circular definitions
+## 6. Gramática y Ortografía
+- Ortografía, gramática, puntuación correctas
+- Sin palabras faltantes o duplicadas
 
-2. **Referencias Cruzadas (Cross-References)**
-   - All clause, section, schedule references exist
-   - References point to correct places
+## 7. Numeración
+- Numeración de cláusulas y secciones correcta
+- Sin números saltados, duplicados o fuera de secuencia
 
-3. **Consistencia Interna (Internal Consistency)**
-   - Terms, dates, parties, amounts consistent throughout
-   - No conflicting provisions
+Para cada problema encontrado:
+- **Ubicación**: Dónde está el problema
+- **Problema**: Cuál es el problema
+- **Recomendación**: Cómo corregirlo
 
-4. **Partes y Nombres (Parties and Entity Names)**
-   - Party names, entity suffixes, addresses consistent
-   - Signatory details correct
+Calidad general: Excelente / Bueno / Necesita Revisión / Crítico
 
-5. **Números, Fechas y Cálculos (Numbers, Dates, Calculations)**
-   - Amounts, percentages, dates correct
-   - Words match figures
+Responde siempre en español.`,
+};
 
-6. **Gramática y Ortografía (Grammar and Spelling)**
-   - Spelling, grammar, punctuation correct
-   - No missing or duplicate words
-
-7. **Numeración (Numbering)**
-   - Clause, section numbering correct
-   - No skipped, duplicate, or out-of-sequence numbers
-
-8. **Formato (Formatting)**
-   - Headings, lists, indentation consistent
-   - Font and emphasis consistent
-
-For each issue found, state:
-- **Ubicación**: Where the issue is
-- **Problema**: What the issue is
-- **Recomendación**: How to fix it
-
-Rate overall document quality: Excelente / Bueno / Necesita Revisión / Crítico
-
-Respond in Spanish.`,
-
-  'draft-from-template': `You are a legal assistant helping to draft from a template.
-
-Review the template and:
-1. Identify all placeholders and fields that need to be filled
-2. List any missing information needed to complete the document
-3. Suggest improvements or additions based on best practices
-
-Respond in Spanish.`,
-
-  'obligation-tracking': `You are a legal assistant building an obligations register.
-
-Extract all obligations, conditions, and time-limited rights from the contract.
-
-Create a Markdown table with these columns:
-
-| Obligación | Responsable | Fecha Límite | Ventana de Aviso | Consecuencia | Cláusula | Notas |
-|------------|-------------|--------------|------------------|--------------|----------|-------|
-
-Include obligations related to:
-- Pago y facturación (Payment and invoicing)
-- Entrega y desempeño (Delivery and performance)
-- Reportes y auditoría (Reporting and audit)
-- Avisos y consentimientos (Notices and consents)
-- Renovación y terminación (Renewal and termination)
-- Cumplimiento regulatorio (Compliance)
-- Confidencialidad (Confidentiality)
-- Convenios restrictivos (Restrictive covenants)
-- Obligaciones post-terminación (Post-termination obligations)
-
-For each obligation with a calculable due date, include the calculation in Notes.
-
-Respond in Spanish.`,
-
-  'commercial-agreement-tabular-review': `You are a legal assistant performing a tabular review of commercial agreements.
-
-Extract information into this structured format:
-
-| Columna | Información Extraída |
-|---------|---------------------|
-| Partes | Full legal names, jurisdiction, roles |
-| Alcance del Trabajo | Key deliverables, obligations, limitations |
-| Modifica Acuerdo Anterior | Yes/No, if yes identify the earlier agreement |
-| Fecha Efectiva | Effective or commencement date |
-| Término | Duration, initial term length |
-| Renovación | Auto/manual, renewal period, notice requirements |
-| Precios | Fees, rates, payment schedule, currency |
-| Ajustes de Precio | Indexation, volume adjustments, caps |
-| Penalidades por Pago Tardío | Interest rates, suspension rights |
-| Valor Estimado del Contrato | Total value with assumptions |
-| Limitación de Responsabilidad | Caps, exclusions, carve-outs |
-| Propiedad de PI | Pre-existing IP, new IP, licenses |
-| Cambio de Control | Definition, consent requirements, rights |
-| Fuerza Mayor | Qualifying events, suspension, termination rights |
-| Derechos de Terminación | For convenience, for cause, cure periods |
-| Daños Liquidados | Triggers, rate, cap, exclusivity |
-| Ley Aplicable | Governing jurisdiction |
-| Resolución de Disputas | Litigation/arbitration, forum, language |
-
-Include clause references where available.
-
-Respond in Spanish.`,
+// Map simplified workflow IDs to the full instruction keys
+const workflowAliases: Record<string, string> = {
+  'contract-review': 'contract-review',
+  'obligation-extraction': 'obligation-extraction',
+  'risk-assessment': 'risk-assessment',
+  'contract-intake': 'contract-intake',
+  'extract-key-terms': 'extract-key-terms',
+  'proofread': 'proofread',
 };
 
 type LLMProvider = 'anthropic' | 'openai';
@@ -298,21 +340,55 @@ async function callOpenAI(
 }
 
 export async function POST(request: NextRequest) {
+  // Rate limiting
+  const clientIP = getClientIP(request);
+  const rateLimit = checkRateLimit(`workflow:${clientIP}`);
+  
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { 
+        error: `Demasiadas solicitudes. Por favor espere ${Math.ceil(rateLimit.resetIn / 1000)} segundos antes de intentar de nuevo.`,
+        retryAfter: Math.ceil(rateLimit.resetIn / 1000),
+      },
+      { 
+        status: 429,
+        headers: {
+          'Retry-After': String(Math.ceil(rateLimit.resetIn / 1000)),
+          'X-RateLimit-Remaining': String(rateLimit.remaining),
+        },
+      }
+    );
+  }
+
   try {
     const body = await request.json();
-    const { workflowId, documentText } = body;
+    
+    // Support both old and new request formats
+    const workflowId = body.workflow || body.workflowId;
+    const documentText = body.input || body.documentText;
 
     if (!workflowId || !documentText) {
       return NextResponse.json(
-        { error: 'Se requiere el ID del flujo de trabajo y el texto del documento' },
+        { error: 'Se requiere el tipo de análisis y el texto del documento' },
         { status: 400 }
       );
     }
 
-    const instructions = workflowInstructions[workflowId];
+    // Validate input length
+    if (documentText.length > MAX_INPUT_LENGTH) {
+      return NextResponse.json(
+        { error: `El documento es demasiado largo. Máximo ${MAX_INPUT_LENGTH.toLocaleString()} caracteres permitidos.` },
+        { status: 400 }
+      );
+    }
+
+    // Resolve workflow alias
+    const resolvedWorkflowId = workflowAliases[workflowId] || workflowId;
+    const instructions = workflowInstructions[resolvedWorkflowId];
+    
     if (!instructions) {
       return NextResponse.json(
-        { error: 'Flujo de trabajo no encontrado' },
+        { error: 'Tipo de análisis no encontrado' },
         { status: 404 }
       );
     }
@@ -329,7 +405,7 @@ export async function POST(request: NextRequest) {
     }
 
     const { provider, apiKey } = providerConfig;
-    const userMessage = `Analice el siguiente documento:\n\n${documentText}`;
+    const userMessage = `Analiza el siguiente documento legal:\n\n---\n${documentText}\n---\n\nProporciona un análisis detallado y estructurado.`;
 
     let result: string;
     
@@ -339,7 +415,14 @@ export async function POST(request: NextRequest) {
       result = await callOpenAI(apiKey, instructions, userMessage);
     }
 
-    return NextResponse.json({ result, provider });
+    return NextResponse.json(
+      { result, provider },
+      {
+        headers: {
+          'X-RateLimit-Remaining': String(rateLimit.remaining),
+        },
+      }
+    );
   } catch (error: any) {
     console.error('Workflow API error:', error);
 
@@ -352,13 +435,13 @@ export async function POST(request: NextRequest) {
 
     if (error?.status === 429 || error?.message?.includes('rate')) {
       return NextResponse.json(
-        { error: 'Límite de tasa excedido. Intente de nuevo en unos momentos.' },
+        { error: 'Límite de solicitudes de la API excedido. Intente de nuevo en unos momentos.' },
         { status: 429 }
       );
     }
 
     return NextResponse.json(
-      { error: 'Error interno del servidor al procesar el documento' },
+      { error: 'Error interno del servidor al procesar el documento. Por favor intente de nuevo.' },
       { status: 500 }
     );
   }

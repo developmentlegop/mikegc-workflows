@@ -4,132 +4,141 @@ This guide explains how to deploy the LegOp Legal Workflows Demo application.
 
 ## What This App Does
 
-LegOp Demo is a web application that provides AI-powered legal workflow tools for law firms and legal departments. It enables:
+LegOp Demo is a **premium legal analysis platform** powered by AI that provides intelligent contract review for law firms and legal departments. Features include:
 
-- **Contract Intake Triage**: Classify incoming contracts, assess risk levels, and route to appropriate reviewers
-- **Key Terms Extraction**: Extract critical legal, commercial, and operational terms from documents
-- **Document Proofreading**: Identify drafting quality issues, inconsistencies, and mechanical errors
-- **Obligation Tracking**: Build a register of contractual obligations with deadlines and consequences
-- **Document Comparison**: Compare multiple versions of contracts or agreements
-- **Tabular Review**: Structured extraction of commercial agreement data into standardized columns
+- **Revisión Integral de Contratos**: Comprehensive analysis of terms, risks, and recommendations
+- **Extracción de Obligaciones**: Automatic identification of all contractual obligations with deadlines
+- **Evaluación de Riesgos**: Risk assessment with prioritized recommendations
+- **Multiple Input Methods**: Demo contracts, file upload (PDF, DOCX, TXT), or text paste
+- **Spanish UI**: Fully localized interface targeting Guatemala and Latin America
 
-The UI is in Spanish and includes demo data based on Guatemalan legal context for demonstration purposes.
+The app includes three realistic Guatemalan legal demo contracts for instant demonstration.
+
+## Key Features
+
+- 🇬🇹 **100% Spanish UI** - Designed for Guatemala/LATAM market
+- 📄 **File Upload** - Support for PDF, DOCX, and TXT files (up to 5MB)
+- 🤖 **Claude AI** - Powered by Anthropic Claude (OpenAI fallback available)
+- 🔒 **Rate Limiting** - Built-in abuse protection (10 requests/minute per IP)
+- 📱 **Responsive** - Works on desktop, tablet, and mobile
+- ❤️‍🩹 **Health Check** - `/api/health` endpoint for monitoring
+- 🚀 **Railway-Ready** - Dockerfile optimized for Railway deployment
 
 ## Attribution
 
-This application is based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-workflows), licensed under Apache 2.0. Original workflow designs copyright MikeGC contributors.
+Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-workflows), licensed under Apache 2.0. Original workflow designs copyright MikeGC contributors.
 
-## Required Environment Variables
+## Environment Variables
 
-### LLM Provider (choose one)
+### Required (choose one LLM provider)
 
-The application supports **Anthropic Claude** (recommended) or **OpenAI**. Anthropic is the default when both keys are present.
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `ANTHROPIC_API_KEY` | Anthropic API key for Claude (preferred) | One required |
+| `OPENAI_API_KEY` | OpenAI API key (fallback) | One required |
 
-| Variable | Description | Required | Paid Service |
-|----------|-------------|----------|--------------|
-| `ANTHROPIC_API_KEY` | Anthropic API key for Claude (preferred) | One of these | Yes |
-| `ANTHROPIC_MODEL` | Claude model (default: `claude-3-haiku-20240307`) | No | Varies |
-| `OPENAI_API_KEY` | OpenAI API key (fallback) | One of these | Yes |
-| `OPENAI_MODEL` | OpenAI model (default: `gpt-4o-mini`) | No | Varies |
-| `PORT` | Server port (default: `3000`) | No | No |
+### Optional
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `ANTHROPIC_MODEL` | `claude-3-haiku-20240307` | Claude model to use |
+| `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model (if using OpenAI) |
+| `PORT` | `3000` | Server port |
 
 ### Cost Estimates
 
 **Anthropic Claude (Recommended)**:
-- Claude 3 Haiku: ~$0.25/1M input tokens, ~$1.25/1M output tokens
-- Claude 3.5 Sonnet: ~$3/1M input tokens, ~$15/1M output tokens
-- Typical contract analysis: 2,000-5,000 tokens input, 1,000-3,000 tokens output
-- **Monthly estimate**: For 100 analyses/month with Claude 3 Haiku: ~$0.50-2/month
+- Claude 3 Haiku: ~$0.25/1M input, ~$1.25/1M output
+- Typical contract: ~2,000-5,000 tokens input, ~2,000-3,000 output
+- **100 analyses/month**: ~$0.50-2
 
 **OpenAI (Alternative)**:
-- GPT-4o-mini: ~$0.15/1M input tokens, ~$0.60/1M output tokens
-- GPT-4o: ~$2.50/1M input tokens, ~$10/1M output tokens
-- **Monthly estimate**: For 100 analyses/month with GPT-4o-mini: ~$0.50-2/month
+- GPT-4o-mini: ~$0.15/1M input, ~$0.60/1M output
+- **100 analyses/month**: ~$0.50-2
 
 ## Deployment Options
 
-### Option 1: Railway (Recommended)
+### Railway (Recommended)
 
-1. Fork or clone this repository
+1. Fork this repository
 2. Create a new project on [Railway](https://railway.app)
 3. Connect your GitHub repository
 4. Set the root directory to `/app` in Railway settings
-5. Add required environment variables in Railway's Variables tab:
-   - `ANTHROPIC_API_KEY`: Your Anthropic API key (recommended), OR
-   - `OPENAI_API_KEY`: Your OpenAI API key (alternative)
+5. Add environment variable `ANTHROPIC_API_KEY`
 6. Deploy
 
 Railway will automatically:
 - Detect the Dockerfile
-- Build and deploy the application
+- Build and deploy
+- Run health checks
 - Assign a public URL
 
-### Option 2: Docker (Local or Self-Hosted)
+### Docker
 
 ```bash
-# Navigate to the app directory
 cd app
 
-# Build the Docker image
+# Build
 docker build -t legop-demo .
 
-# Run the container (using Anthropic Claude - recommended)
+# Run with Anthropic (recommended)
 docker run -p 3000:3000 \
-  -e ANTHROPIC_API_KEY=your-anthropic-key-here \
+  -e ANTHROPIC_API_KEY=your-key \
   legop-demo
 
 # Or with OpenAI
 docker run -p 3000:3000 \
-  -e OPENAI_API_KEY=your-openai-key-here \
+  -e OPENAI_API_KEY=your-key \
   legop-demo
 ```
 
-The application will be available at `http://localhost:3000`.
+Visit `http://localhost:3000`
 
-### Option 3: Node.js Direct
+### Node.js Direct
 
 ```bash
-# Navigate to the app directory
 cd app
-
-# Install dependencies
 npm install
-
-# Set environment variables (Anthropic recommended)
-export ANTHROPIC_API_KEY=your-anthropic-key-here
-# Or use OpenAI
-# export OPENAI_API_KEY=your-openai-key-here
-
-# Build the application
 npm run build
 
-# Start the production server
+export ANTHROPIC_API_KEY=your-key
 npm start
 ```
 
-## Configuration
+## API Endpoints
 
-### LLM Provider Selection
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/` | GET | Landing page |
+| `/analizar` | GET | Analysis page |
+| `/api/workflow` | POST | Run contract analysis |
+| `/api/parse-file` | POST | Parse uploaded files |
+| `/api/health` | GET | Health check |
 
-The application supports two LLM providers:
+### Rate Limits
 
-1. **Anthropic Claude (Default/Recommended)**: Set `ANTHROPIC_API_KEY`
-   - Default model: `claude-3-haiku-20240307` (fast and cheap)
-   - Override with: `ANTHROPIC_MODEL=claude-3-5-sonnet-20241022` (more capable)
+- **Workflow API**: 10 requests per minute per IP
+- **File Upload**: 5MB maximum file size
+- **Input Length**: 100,000 characters maximum
 
-2. **OpenAI (Fallback)**: Set `OPENAI_API_KEY` (used only if Anthropic key is not set)
-   - Default model: `gpt-4o-mini`
-   - Override with: `OPENAI_MODEL=gpt-4o`
+### Health Check Response
 
-When both keys are configured, Anthropic is used by default.
-
-### Customizing Demo Data
-
-Demo contracts are defined in `app/app/demo/page.tsx`. Edit the `demoContracts` array to add or modify demonstration documents.
-
-### Adding Workflows
-
-Workflow instructions are in `app/app/api/workflow/route.ts` in the `workflowInstructions` object. The original workflow definitions are in the repository's `assistant-workflows/` and `tabular-review-workflows/` directories.
+```json
+{
+  "status": "healthy",
+  "timestamp": "2024-12-15T10:00:00.000Z",
+  "service": "legop-demo",
+  "version": "1.0.0",
+  "checks": {
+    "server": "ok",
+    "environment": {
+      "anthropicConfigured": true,
+      "openaiConfigured": false,
+      "llmAvailable": true
+    }
+  }
+}
+```
 
 ## Development
 
@@ -139,22 +148,63 @@ npm install
 npm run dev
 ```
 
-The development server will start at `http://localhost:3000`.
+Development server at `http://localhost:3000`
 
-## Security Notes
+## Project Structure
 
-- Never commit API keys to the repository
-- The application does not store uploaded documents
-- All document processing happens server-side via API calls
-- Demo data is fictional and contains no real client information
+```
+app/
+├── app/
+│   ├── page.tsx           # Landing page
+│   ├── layout.tsx         # Root layout
+│   ├── globals.css        # Global styles
+│   ├── analizar/
+│   │   └── page.tsx       # Analysis page
+│   ├── api/
+│   │   ├── workflow/      # AI analysis endpoint
+│   │   ├── parse-file/    # File parsing endpoint
+│   │   └── health/        # Health check endpoint
+│   └── components/        # UI components
+├── lib/
+│   └── rate-limit.ts      # Rate limiting logic
+├── public/
+│   ├── favicon.svg        # LegOp favicon
+│   └── logos/             # Brand assets
+├── Dockerfile             # Railway deployment
+├── tailwind.config.ts     # LegOp brand colors
+└── package.json
+```
+
+## Customization
+
+### Demo Contracts
+
+Edit `app/app/analizar/page.tsx` to modify the `demoContracts` array.
+
+### Workflows
+
+Workflow prompts are in `app/app/api/workflow/route.ts`. Add new workflows to the `workflowInstructions` object.
+
+### Branding
+
+LegOp colors are defined in `tailwind.config.ts`:
+- Primary Blue: `#2563EB`
+- Navy: `#0F1E33`
+- Light Blue: `#8DBBFF`
+
+## Security
+
+- API keys stored as environment variables only
+- No document storage - all processing is session-based
+- Rate limiting protects against abuse
+- Input validation on all endpoints
+- Legal disclaimer displayed on results
 
 ## Support
 
-For questions about deployment or customization, contact LegOp:
 - Website: https://thelegop.com
 - Email: info@thelegop.com
 
 ## License
 
-Application code: Apache 2.0 (following upstream MikeGC Workflows license)
-Workflow definitions: See individual SKILL.md files for specific licenses (Apache 2.0 or MIT)
+Apache 2.0 (following upstream MikeGC Workflows license)

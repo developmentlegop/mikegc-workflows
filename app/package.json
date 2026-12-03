@@ -17,7 +17,9 @@
     "openai": "4.67.3",
     "js-yaml": "4.1.0",
     "react-markdown": "9.0.1",
-    "lucide-react": "0.453.0"
+    "lucide-react": "0.453.0",
+    "pdf-parse": "1.1.1",
+    "mammoth": "1.8.0"
   },
   "devDependencies": {
     "@types/node": "22.7.5",
