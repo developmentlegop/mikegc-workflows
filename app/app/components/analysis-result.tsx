@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { Copy, Check, Download, ChevronDown, ChevronUp, AlertTriangle, CheckCircle2, Info, Clock } from 'lucide-react';
 import { Button, Badge, Card } from './ui';
 
@@ -113,6 +114,7 @@ export function AnalysisResult({ result, workflowName, documentName, processingT
           prose-ul:my-2 prose-ol:my-2
         ">
           <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
             components={{
               h2: ({ children }) => {
                 const text = String(children);
@@ -213,7 +215,7 @@ export function AnalysisLoading({ stage, progress = 0 }: AnalysisLoadingProps) {
         </div>
 
         <p className="text-xs text-gray-400 mt-6">
-          Esto puede tomar 10-30 segundos dependiendo del tamaño del documento
+          Esto suele tomar entre 30 segundos y 1 minuto y medio, según el tamaño del documento
         </p>
       </div>
     </Card>

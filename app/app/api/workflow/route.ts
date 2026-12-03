@@ -290,11 +290,11 @@ async function callAnthropic(
 ): Promise<string> {
   const anthropic = new Anthropic({ apiKey });
   
-  const model = process.env.ANTHROPIC_MODEL || 'claude-3-haiku-20240307';
+  const model = process.env.ANTHROPIC_MODEL || 'claude-sonnet-4-6';
   
   const message = await anthropic.messages.create({
     model,
-    max_tokens: 4096,
+    max_tokens: 8192,
     system: systemPrompt,
     messages: [
       {
@@ -309,6 +309,10 @@ async function callAnthropic(
     throw new Error('No text response from Anthropic');
   }
   
+  if (message.stop_reason === 'max_tokens') {
+    return textBlock.text + '\n\n> _El análisis se recortó por su longitud. Pruebe con un documento más corto o un análisis más específico._';
+  }
+
   return textBlock.text;
 }
 
@@ -405,7 +409,8 @@ export async function POST(request: NextRequest) {
     }
 
     const { provider, apiKey } = providerConfig;
-    const userMessage = `Analiza el siguiente documento legal:\n\n---\n${documentText}\n---\n\nProporciona un análisis detallado y estructurado.`;
+    const today = new Date().toLocaleDateString('es-GT', { timeZone: 'America/Guatemala', day: 'numeric', month: 'long', year: 'numeric' });
+    const userMessage = `Fecha de hoy: ${today}. Usa esta fecha si mencionas la fecha del análisis o calculas plazos.\n\nAnaliza el siguiente documento legal:\n\n---\n${documentText}\n---\n\nProporciona un análisis estructurado, claro y conciso (máximo unas 1,200 palabras), priorizando lo más importante para un abogado.`;
 
     let result: string;
     

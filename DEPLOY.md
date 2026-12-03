@@ -41,14 +41,14 @@ Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ANTHROPIC_MODEL` | `claude-3-haiku-20240307` | Claude model to use |
+| `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Claude model to use |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model (if using OpenAI) |
 | `PORT` | `3000` | Server port |
 
 ### Cost Estimates
 
 **Anthropic Claude (Recommended)**:
-- Claude 3 Haiku: ~$0.25/1M input, ~$1.25/1M output
+- Claude Sonnet 4.6: ~$3/1M input, ~$15/1M output (set ANTHROPIC_MODEL=claude-haiku-4-5-20251001 for ~3x cheaper)
 - Typical contract: ~2,000-5,000 tokens input, ~2,000-3,000 output
 - **100 analyses/month**: ~$0.50-2
 

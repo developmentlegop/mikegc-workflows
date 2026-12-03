@@ -205,7 +205,8 @@ export default function AnalysisPage() {
     setAnalysisError(null);
     setAnalysisResult(null);
     setProgress(0);
-    setStartTime(Date.now());
+    const startedAt = Date.now();
+    setStartTime(startedAt);
     setProcessingTime(null);
 
     // Simulate progress
@@ -226,13 +227,13 @@ export default function AnalysisPage() {
       clearInterval(progressInterval);
 
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Error al procesar el análisis');
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'El servicio tardó demasiado o no está disponible. Por favor intente de nuevo en unos momentos.');
       }
 
       const data = await response.json();
       setProgress(100);
-      setProcessingTime(Date.now() - (startTime || Date.now()));
+      setProcessingTime(Date.now() - startedAt);
       
       setTimeout(() => {
         setAnalysisResult(data.result);

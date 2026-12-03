@@ -62,14 +62,26 @@ async function extractTextFromPDF(file: File): Promise<string> {
   const buffer = Buffer.from(arrayBuffer);
   
   try {
-    const pdf = await import('pdf-parse');
-    const data = await pdf.default(buffer);
-    return data.text;
+    // Load the inner module with require: pdf-parse's index.js runs a debug self-test that crashes
+    // in bundled builds, and loading pdf.js through ESM import() makes the first parses fail
+    const pdfParse = require('pdf-parse/lib/pdf-parse.js');
+    // pdf.js occasionally fails the very first parse in a fresh process; retry before giving up
+    let lastError: any;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const data = await pdfParse(Buffer.from(buffer));
+        return data.text;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    throw lastError;
   } catch (error: any) {
     if (error.code === 'MODULE_NOT_FOUND') {
       throw new Error('El procesamiento de PDF no está disponible en este momento. Por favor copie y pegue el texto del documento.');
     }
-    throw new Error('Error al procesar el archivo PDF');
+    console.error('PDF parse failed:', error?.name, error?.message, error?.details);
+    throw new Error('No pudimos leer este PDF. Si es un documento escaneado o protegido, copie y pegue el texto en la pestaña "Pegar texto".');
   }
 }
 

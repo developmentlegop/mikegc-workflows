@@ -68,7 +68,7 @@ export default function Home() {
               <div className="mt-10 flex items-center gap-6 text-sm text-gray-500">
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-green-500" />
-                  <span>Análisis en segundos</span>
+                  <span>Análisis en minutos</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle className="w-4 h-4 text-green-500" />
@@ -133,7 +133,7 @@ export default function Home() {
               {
                 icon: Zap,
                 title: 'Análisis Instantáneo',
-                description: 'Revise contratos completos en segundos. Nuestra IA identifica automáticamente términos clave, riesgos y obligaciones.',
+                description: 'Revise contratos completos en minutos, no en horas. Nuestra IA identifica automáticamente términos clave, riesgos y obligaciones.',
               },
               {
                 icon: Shield,

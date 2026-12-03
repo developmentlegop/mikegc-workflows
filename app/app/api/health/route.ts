@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
 
+// Evaluate at request time so the env checks reflect runtime variables, not build time
+export const dynamic = 'force-dynamic';
+
 export async function GET() {
   const healthCheck = {
     status: 'healthy',
