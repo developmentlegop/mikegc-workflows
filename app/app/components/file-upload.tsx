@@ -226,6 +226,12 @@ export function TextPaste({ value, onChange, placeholder, maxLength = 100000, di
           {charCount.toLocaleString()} / {maxLength.toLocaleString()} caracteres
         </span>
       </div>
+      {isOverLimit && (
+        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>El texto excede el límite de {maxLength.toLocaleString()} caracteres. Por favor reduzca el contenido para continuar.</span>
+        </div>
+      )}
     </div>
   );
 }

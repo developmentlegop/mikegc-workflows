@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 
+class FileParseError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'FileParseError';
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const formData = await request.formData();
@@ -42,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     if (!content || content.trim().length < 50) {
       return NextResponse.json(
-        { error: 'No se pudo extraer suficiente texto del archivo' },
+        { error: 'No se pudo extraer suficiente texto del archivo. El archivo puede estar vacío, ser una imagen escaneada, o estar protegido.' },
         { status: 400 }
       );
     }
@@ -50,9 +57,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ content });
   } catch (error: any) {
     console.error('Error parsing file:', error);
+    
+    if (error instanceof FileParseError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: 400 }
+      );
+    }
+    
     return NextResponse.json(
-      { error: error.message || 'Error al procesar el archivo' },
-      { status: 500 }
+      { error: 'No pudimos procesar este archivo. Intente copiar y pegar el texto en la pestaña "Pegar texto".' },
+      { status: 400 }
     );
   }
 }
@@ -62,10 +77,7 @@ async function extractTextFromPDF(file: File): Promise<string> {
   const buffer = Buffer.from(arrayBuffer);
   
   try {
-    // Load the inner module with require: pdf-parse's index.js runs a debug self-test that crashes
-    // in bundled builds, and loading pdf.js through ESM import() makes the first parses fail
     const pdfParse = require('pdf-parse/lib/pdf-parse.js');
-    // pdf.js occasionally fails the very first parse in a fresh process; retry before giving up
     let lastError: any;
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
@@ -77,11 +89,11 @@ async function extractTextFromPDF(file: File): Promise<string> {
     }
     throw lastError;
   } catch (error: any) {
-    if (error.code === 'MODULE_NOT_FOUND') {
-      throw new Error('El procesamiento de PDF no está disponible en este momento. Por favor copie y pegue el texto del documento.');
-    }
     console.error('PDF parse failed:', error?.name, error?.message, error?.details);
-    throw new Error('No pudimos leer este PDF. Si es un documento escaneado o protegido, copie y pegue el texto en la pestaña "Pegar texto".');
+    if (error.code === 'MODULE_NOT_FOUND') {
+      throw new FileParseError('El procesamiento de PDF no está disponible en este momento. Por favor copie y pegue el texto del documento.');
+    }
+    throw new FileParseError('No pudimos leer este PDF. Si es un documento escaneado o protegido, copie y pegue el texto en la pestaña "Pegar texto".');
   }
 }
 
@@ -94,9 +106,10 @@ async function extractTextFromDOCX(file: File): Promise<string> {
     const result = await mammoth.extractRawText({ buffer });
     return result.value;
   } catch (error: any) {
+    console.error('DOCX parse failed:', error?.name, error?.message);
     if (error.code === 'MODULE_NOT_FOUND') {
-      throw new Error('El procesamiento de DOCX no está disponible en este momento. Por favor copie y pegue el texto del documento.');
+      throw new FileParseError('El procesamiento de DOCX no está disponible en este momento. Por favor copie y pegue el texto del documento.');
     }
-    throw new Error('Error al procesar el archivo DOCX');
+    throw new FileParseError('No pudimos leer este archivo DOCX. Si está protegido o corrupto, copie y pegue el texto en la pestaña "Pegar texto".');
   }
 }

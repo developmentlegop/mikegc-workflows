@@ -9,6 +9,8 @@ const MAX_INPUT_LENGTH = 100000;
 const workflowInstructions: Record<string, string> = {
   'contract-review': `Eres un asistente legal especializado en la revisión integral de contratos.
 
+IMPORTANTE: Comienza directamente con el análisis estructurado. No uses introducciones como "Como asistente legal...", "He analizado el documento...", "A continuación presento..." o frases similares. Ve directo al contenido.
+
 Analiza el contrato proporcionado y genera un informe estructurado con las siguientes secciones:
 
 ## 1. Resumen Ejecutivo
@@ -53,6 +55,8 @@ Responde siempre en español. Usa formato Markdown claro con encabezados, tablas
 
   'obligation-extraction': `Eres un asistente legal especializado en identificar y catalogar obligaciones contractuales.
 
+IMPORTANTE: Comienza directamente con el análisis estructurado. No uses introducciones como "Como asistente legal...", "He analizado el documento...", "A continuación presento..." o frases similares. Ve directo al contenido.
+
 Analiza el contrato y extrae TODAS las obligaciones, condiciones y derechos con límite de tiempo.
 
 ## Registro de Obligaciones
@@ -87,6 +91,8 @@ Presenta las obligaciones en una tabla detallada:
 Responde siempre en español.`,
 
   'risk-assessment': `Eres un asistente legal especializado en evaluación de riesgos contractuales.
+
+IMPORTANTE: Comienza directamente con el análisis estructurado. No uses introducciones como "Como asistente legal...", "He analizado el documento...", "A continuación presento..." o frases similares. Ve directo al contenido.
 
 Realiza un análisis exhaustivo de riesgos del contrato proporcionado.
 
@@ -151,6 +157,8 @@ Responde siempre en español.`,
 
   'contract-intake': `Eres un asistente legal especializado en la recepción y triaje de contratos.
 
+IMPORTANTE: Comienza directamente con el análisis estructurado. No uses introducciones como "Como asistente legal...", "He analizado el documento...", "A continuación presento..." o frases similares. Ve directo al contenido.
+
 Analiza el contrato y produce un informe de triaje:
 
 ## 1. Resumen del Contrato
@@ -190,6 +198,8 @@ Responde siempre en español.`,
 
   'extract-key-terms': `Eres un asistente legal especializado en extraer términos clave de contratos.
 
+IMPORTANTE: Comienza directamente con la tabla de términos. No uses introducciones como "Como asistente legal...", "He analizado el documento...", "A continuación presento..." o frases similares. Ve directo al contenido.
+
 Extrae los términos clave y preséntalos en una tabla Markdown:
 
 | Término | Valor | Ubicación | Notas |
@@ -217,6 +227,8 @@ Si un término no se encuentra, incluir "No establecido".
 Responde siempre en español.`,
 
   'proofread': `Eres un revisor legal realizando una revisión detallada de calidad.
+
+IMPORTANTE: Comienza directamente con el análisis estructurado. No uses introducciones como "Como asistente legal...", "He revisado el documento...", "A continuación presento..." o frases similares. Ve directo al contenido.
 
 Revisa el documento para:
 
