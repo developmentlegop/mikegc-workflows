@@ -9,37 +9,37 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // LegOp brand colors - professional teal/green palette
-        // Based on legal operations / technology consultancy aesthetic
+        // LegOp official brand colors from thelegop.com
+        // Primary: Blue (#2563eb) | Dark: Navy (#121a3a) | Light: (#a9c0ff)
         legop: {
-          50: '#f0fdf4',
-          100: '#dcfce7',
-          200: '#bbf7d0',
-          300: '#86efac',
-          400: '#4ade80',
-          500: '#22c55e',
-          600: '#16a34a',
-          700: '#15803d',
-          800: '#166534',
-          900: '#14532d',
-          950: '#052e16',
+          50: '#eef2f8',
+          100: '#e4eaf6',
+          200: '#d3dbe8',
+          300: '#b8c8e6',
+          400: '#a9c0ff',
+          500: '#2563eb',
+          600: '#1d4ed8',
+          700: '#1e40af',
+          800: '#172456',
+          900: '#121a3a',
+          950: '#0e1c2b',
         },
-        // Accent teal for technology feel
+        // Accent colors for UI elements
         accent: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
+          50: '#eef2f8',
+          100: '#e4eaf6',
+          200: '#d3dbe8',
+          300: '#b8c8e6',
+          400: '#a9c0ff',
+          500: '#2563eb',
+          600: '#1d4ed8',
+          700: '#1e40af',
+          800: '#172456',
+          900: '#121a3a',
         },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Poppins', 'Inter', 'system-ui', 'sans-serif'],
       },
     },
   },

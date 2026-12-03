@@ -16,6 +16,27 @@ export const metadata: Metadata = {
   },
 };
 
+function LegOpLogo({ className = "h-10 w-10" }: { className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-label="LegOp"
+    >
+      <path
+        d="M11 39 Q11 13 34 13"
+        fill="none"
+        stroke="#2563eb"
+        strokeWidth="6.5"
+        strokeLinecap="round"
+      />
+      <circle cx="38.5" cy="13" r="5.5" fill="#121a3a" />
+    </svg>
+  );
+}
+
 export default function RootLayout({
   children,
 }: {
@@ -25,43 +46,32 @@ export default function RootLayout({
     <html lang="es">
       <head>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
-      <body className="min-h-screen bg-gray-50">
-        <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+      <body className="min-h-screen bg-white font-sans">
+        <nav className="bg-white border-b border-legop-200 sticky top-0 z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between items-center h-16">
-              <a href="/" className="flex items-center space-x-3">
-                <div className="flex items-center">
-                  <svg
-                    className="h-9 w-9 text-legop-600"
-                    viewBox="0 0 40 40"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <rect width="40" height="40" rx="8" fill="currentColor" fillOpacity="0.1" />
-                    <path
-                      d="M12 28V12h4v12h8v4H12z"
-                      fill="currentColor"
-                    />
-                    <circle cx="28" cy="16" r="4" fill="currentColor" fillOpacity="0.6" />
-                  </svg>
-                  <span className="ml-2 text-xl font-bold text-gray-900">
-                    Leg<span className="text-legop-600">Op</span>
-                  </span>
-                </div>
+              <a href="/" className="flex items-center space-x-2">
+                <LegOpLogo className="h-9 w-9" />
+                <span className="text-xl font-semibold text-legop-900 tracking-tight">
+                  LegOp
+                </span>
               </a>
               <div className="flex items-center space-x-6">
-                <a href="/" className="text-gray-600 hover:text-legop-600 font-medium transition-colors">
+                <a href="/" className="text-legop-900 hover:text-legop-500 font-medium transition-colors">
                   Flujos de Trabajo
                 </a>
-                <a href="/demo" className="text-gray-600 hover:text-legop-600 font-medium transition-colors">
+                <a href="/demo" className="text-legop-900 hover:text-legop-500 font-medium transition-colors">
                   Demo
                 </a>
                 <a
                   href="https://thelegop.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="bg-legop-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-legop-700 transition-colors"
+                  className="bg-legop-800 text-white px-5 py-2 rounded-full font-medium hover:bg-legop-900 transition-colors"
                 >
                   Contactar
                 </a>
@@ -70,23 +80,17 @@ export default function RootLayout({
           </div>
         </nav>
         <main>{children}</main>
-        <footer className="bg-gray-900 text-gray-400 py-12 mt-16">
+        <footer className="bg-legop-900 text-legop-300 py-12 mt-16">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div>
                 <div className="flex items-center mb-4">
-                  <svg
-                    className="h-8 w-8 text-legop-500"
-                    viewBox="0 0 40 40"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <rect width="40" height="40" rx="8" fill="currentColor" fillOpacity="0.2" />
-                    <path d="M12 28V12h4v12h8v4H12z" fill="currentColor" />
-                    <circle cx="28" cy="16" r="4" fill="currentColor" fillOpacity="0.6" />
+                  <svg className="h-8 w-8" viewBox="0 0 48 48" fill="none">
+                    <path d="M11 39 Q11 13 34 13" fill="none" stroke="#a9c0ff" strokeWidth="6.5" strokeLinecap="round" />
+                    <circle cx="38.5" cy="13" r="5.5" fill="#a9c0ff" />
                   </svg>
-                  <span className="ml-2 text-lg font-bold text-white">
-                    Leg<span className="text-legop-500">Op</span>
+                  <span className="ml-2 text-lg font-semibold text-white">
+                    LegOp
                   </span>
                 </div>
                 <p className="text-sm">

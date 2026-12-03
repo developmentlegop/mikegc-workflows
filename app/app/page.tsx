@@ -104,21 +104,28 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-legop-600 via-legop-700 to-accent-700 text-white py-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Hero Section - LegOp official dark navy (#121a3a) */}
+      <section className="bg-legop-900 text-white py-20 relative overflow-hidden">
+        {/* Background animated logo mark */}
+        <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
+          <svg className="w-[600px] h-[600px]" viewBox="0 0 48 48" fill="none">
+            <path d="M11 39 Q11 13 34 13" fill="none" stroke="#a9c0ff" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="38.5" cy="13" r="3" fill="#a9c0ff" />
+          </svg>
+        </div>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
           <div className="text-center">
-            <h1 className="text-4xl md:text-5xl font-bold mb-6">
+            <h1 className="text-4xl md:text-5xl font-semibold mb-6 tracking-tight">
               Flujos de Trabajo Legales Impulsados por IA
             </h1>
-            <p className="text-xl text-legop-100 max-w-3xl mx-auto mb-8">
+            <p className="text-xl text-legop-400 max-w-3xl mx-auto mb-8">
               Automatice la revisión de contratos, extracción de términos y análisis documental. 
               Diseñado para firmas de abogados y departamentos legales en Guatemala y Latinoamérica.
             </p>
             <div className="flex flex-wrap justify-center gap-4">
               <Link
                 href="/demo"
-                className="bg-white text-legop-700 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors"
+                className="bg-legop-500 text-white px-8 py-3 rounded-full font-medium hover:bg-legop-600 transition-colors"
               >
                 Ver Demo en Vivo
               </Link>
@@ -126,7 +133,7 @@ export default function HomePage() {
                 href="https://thelegop.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="border-2 border-white text-white px-8 py-3 rounded-lg font-semibold hover:bg-white/10 transition-colors"
+                className="border border-legop-400/50 text-white px-8 py-3 rounded-full font-medium hover:bg-white/5 hover:border-white transition-colors"
               >
                 Contactar LegOp
               </a>
@@ -141,28 +148,28 @@ export default function HomePage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div className="text-center p-6">
               <div className="bg-legop-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Sparkles className="h-8 w-8 text-legop-600" />
+                <Sparkles className="h-8 w-8 text-legop-500" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">IA Especializada</h3>
-              <p className="text-gray-600">
+              <h3 className="text-lg font-semibold mb-2 text-legop-900">IA Especializada</h3>
+              <p className="text-legop-800/70">
                 Flujos de trabajo diseñados por abogados para tareas legales específicas, no IA genérica.
               </p>
             </div>
             <div className="text-center p-6">
               <div className="bg-legop-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Shield className="h-8 w-8 text-legop-600" />
+                <Shield className="h-8 w-8 text-legop-500" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">Privilegio Primero</h3>
-              <p className="text-gray-600">
+              <h3 className="text-lg font-semibold mb-2 text-legop-900">Privilegio Primero</h3>
+              <p className="text-legop-800/70">
                 Cada despliegue comienza con confidencialidad y privilegio profesional.
               </p>
             </div>
             <div className="text-center p-6">
               <div className="bg-legop-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Clock className="h-8 w-8 text-legop-600" />
+                <Clock className="h-8 w-8 text-legop-500" />
               </div>
-              <h3 className="text-lg font-semibold mb-2">Ahorro de Tiempo</h3>
-              <p className="text-gray-600">
+              <h3 className="text-lg font-semibold mb-2 text-legop-900">Ahorro de Tiempo</h3>
+              <p className="text-legop-800/70">
                 Reduzca horas de revisión manual a minutos con análisis automatizado.
               </p>
             </div>
@@ -171,11 +178,11 @@ export default function HomePage() {
       </section>
 
       {/* Workflows */}
-      <section className="py-16 bg-gray-50">
+      <section className="py-16 bg-legop-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">Flujos de Trabajo Disponibles</h2>
-            <p className="text-gray-600 max-w-2xl mx-auto">
+            <h2 className="text-3xl font-semibold text-legop-900 mb-4">Flujos de Trabajo Disponibles</h2>
+            <p className="text-legop-800/70 max-w-2xl mx-auto">
               Explore nuestra biblioteca de flujos de trabajo legales. Cada uno está diseñado para una tarea específica 
               y puede ejecutarse con sus propios documentos.
             </p>
@@ -183,33 +190,33 @@ export default function HomePage() {
 
           {/* Filter */}
           <div className="flex justify-center mb-8">
-            <div className="inline-flex bg-white rounded-lg p-1 shadow-sm border border-gray-200">
+            <div className="inline-flex bg-white rounded-full p-1 shadow-sm border border-legop-200">
               <button
                 onClick={() => setFilter('all')}
-                className={`px-4 py-2 rounded-md font-medium transition-colors ${
+                className={`px-4 py-2 rounded-full font-medium transition-colors ${
                   filter === 'all'
-                    ? 'bg-legop-600 text-white'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-legop-500 text-white'
+                    : 'text-legop-800 hover:text-legop-900'
                 }`}
               >
                 Todos
               </button>
               <button
                 onClick={() => setFilter('assistant')}
-                className={`px-4 py-2 rounded-md font-medium transition-colors ${
+                className={`px-4 py-2 rounded-full font-medium transition-colors ${
                   filter === 'assistant'
-                    ? 'bg-legop-600 text-white'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-legop-500 text-white'
+                    : 'text-legop-800 hover:text-legop-900'
                 }`}
               >
                 Asistente
               </button>
               <button
                 onClick={() => setFilter('tabular')}
-                className={`px-4 py-2 rounded-md font-medium transition-colors ${
+                className={`px-4 py-2 rounded-full font-medium transition-colors ${
                   filter === 'tabular'
-                    ? 'bg-legop-600 text-white'
-                    : 'text-gray-600 hover:text-gray-900'
+                    ? 'bg-legop-500 text-white'
+                    : 'text-legop-800 hover:text-legop-900'
                 }`}
               >
                 Tabular
@@ -225,27 +232,27 @@ export default function HomePage() {
                 <Link
                   key={workflow.id}
                   href={`/workflow/${workflow.id}`}
-                  className="bg-white rounded-xl p-6 shadow-sm border border-gray-200 hover:shadow-md hover:border-legop-300 transition-all group"
+                  className="bg-white rounded-xl p-6 shadow-sm border border-legop-200 hover:shadow-md hover:border-legop-500 transition-all group"
                 >
                   <div className="flex items-start justify-between mb-4">
-                    <div className="bg-legop-100 p-3 rounded-lg group-hover:bg-legop-200 transition-colors">
-                      <Icon className="h-6 w-6 text-legop-600" />
+                    <div className="bg-legop-100 p-3 rounded-lg group-hover:bg-legop-500/10 transition-colors">
+                      <Icon className="h-6 w-6 text-legop-500" />
                     </div>
                     <span
                       className={`text-xs font-medium px-2 py-1 rounded-full ${
                         workflow.availability === 'system'
-                          ? 'bg-blue-100 text-blue-700'
-                          : 'bg-purple-100 text-purple-700'
+                          ? 'bg-legop-100 text-legop-700'
+                          : 'bg-legop-800/10 text-legop-800'
                       }`}
                     >
                       {workflow.availability === 'system' ? 'Sistema' : 'Complemento'}
                     </span>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-legop-600 transition-colors">
+                  <h3 className="text-lg font-semibold text-legop-900 mb-2 group-hover:text-legop-500 transition-colors">
                     {workflow.displayName}
                   </h3>
-                  <p className="text-gray-600 text-sm line-clamp-3">{workflow.description}</p>
-                  <div className="mt-4 flex items-center text-sm text-gray-500">
+                  <p className="text-legop-800/70 text-sm line-clamp-3">{workflow.description}</p>
+                  <div className="mt-4 flex items-center text-sm text-legop-800/60">
                     <Scale className="h-4 w-4 mr-1" />
                     {workflow.practice}
                   </div>
@@ -257,12 +264,12 @@ export default function HomePage() {
       </section>
 
       {/* CTA */}
-      <section className="py-16 bg-legop-600">
+      <section className="py-16 bg-legop-900">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-3xl font-bold text-white mb-4">
+          <h2 className="text-3xl font-semibold text-white mb-4">
             ¿Listo para modernizar su práctica legal?
           </h2>
-          <p className="text-legop-100 mb-8 max-w-2xl mx-auto">
+          <p className="text-legop-400 mb-8 max-w-2xl mx-auto">
             Hable con nosotros sobre cómo implementar estos flujos de trabajo en su firma o departamento legal.
             La primera conversación es gratis.
           </p>
@@ -270,7 +277,7 @@ export default function HomePage() {
             href="https://thelegop.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-white text-legop-700 px-8 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors inline-block"
+            className="bg-legop-500 text-white px-8 py-3 rounded-full font-medium hover:bg-legop-600 transition-colors inline-block"
           >
             Agendar Consulta
           </a>

@@ -322,15 +322,15 @@ export default function DemoPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Hero */}
-      <section className="bg-gradient-to-br from-accent-600 via-accent-700 to-legop-700 text-white py-16">
+      <section className="bg-legop-900 text-white py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <h1 className="text-4xl font-bold mb-4">Demo en Vivo</h1>
-            <p className="text-xl text-accent-100 max-w-2xl mx-auto">
+            <h1 className="text-4xl font-semibold mb-4">Demo en Vivo</h1>
+            <p className="text-xl text-legop-400 max-w-2xl mx-auto">
               Pruebe nuestros flujos de trabajo con contratos de demostración en español, 
               basados en contexto legal guatemalteco.
             </p>
-            <p className="mt-4 text-sm text-accent-200 bg-accent-800/50 inline-block px-4 py-2 rounded-lg">
+            <p className="mt-4 text-sm text-legop-300 bg-legop-800 inline-block px-4 py-2 rounded-lg">
               ⚠️ Datos ficticios para demostración. No contiene información real de clientes.
             </p>
           </div>
@@ -361,24 +361,24 @@ export default function DemoPage() {
                     className={`w-full text-left p-4 rounded-lg border-2 transition-all ${
                       selectedContract?.id === contract.id
                         ? 'border-legop-500 bg-legop-50'
-                        : 'border-gray-200 hover:border-legop-300 hover:bg-gray-50'
+                        : 'border-legop-200 hover:border-legop-400 hover:bg-legop-50/50'
                     }`}
                   >
                     <div className="flex items-start gap-3">
                       <div className={`p-2 rounded-lg ${
-                        selectedContract?.id === contract.id ? 'bg-legop-100' : 'bg-gray-100'
+                        selectedContract?.id === contract.id ? 'bg-legop-500/10' : 'bg-legop-100'
                       }`}>
                         <FileText className={`h-5 w-5 ${
-                          selectedContract?.id === contract.id ? 'text-legop-600' : 'text-gray-500'
+                          selectedContract?.id === contract.id ? 'text-legop-500' : 'text-legop-800/50'
                         }`} />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-medium text-gray-900 text-sm">
+                        <h3 className="font-medium text-legop-900 text-sm">
                           {contract.titleEs}
                         </h3>
-                        <p className="text-xs text-gray-500 mt-1">{contract.type}</p>
-                        <p className="text-xs text-gray-400 mt-1 truncate">{contract.parties}</p>
-                        <p className="text-xs font-medium text-legop-600 mt-1">{contract.value}</p>
+                        <p className="text-xs text-legop-800/60 mt-1">{contract.type}</p>
+                        <p className="text-xs text-legop-800/50 mt-1 truncate">{contract.parties}</p>
+                        <p className="text-xs font-medium text-legop-500 mt-1">{contract.value}</p>
                       </div>
                     </div>
                   </button>
@@ -386,14 +386,14 @@ export default function DemoPage() {
               </div>
 
               {/* Workflow Selection */}
-              <div className="mt-6 pt-6 border-t border-gray-200">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+              <div className="mt-6 pt-6 border-t border-legop-200">
+                <label className="block text-sm font-medium text-legop-900 mb-2">
                   Flujo de Trabajo
                 </label>
                 <select
                   value={selectedWorkflow}
                   onChange={(e) => setSelectedWorkflow(e.target.value)}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-legop-500 focus:border-legop-500"
+                  className="w-full px-4 py-2 border border-legop-200 rounded-lg focus:ring-2 focus:ring-legop-500 focus:border-legop-500 text-legop-900"
                 >
                   {workflows.map((wf) => (
                     <option key={wf.id} value={wf.id}>
@@ -406,7 +406,7 @@ export default function DemoPage() {
               <button
                 onClick={handleRunWorkflow}
                 disabled={!selectedContract || isProcessing}
-                className="w-full mt-4 bg-legop-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-legop-700 disabled:bg-gray-400 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
+                className="w-full mt-4 bg-legop-500 text-white py-3 px-6 rounded-full font-medium hover:bg-legop-600 disabled:bg-legop-200 disabled:text-legop-400 disabled:cursor-not-allowed transition-colors flex items-center justify-center"
               >
                 {isProcessing ? (
                   <>
