@@ -18,7 +18,7 @@ The app includes three realistic Guatemalan legal demo contracts for instant dem
 
 - 🇬🇹 **100% Spanish UI** - Designed for Guatemala/LATAM market
 - 📄 **File Upload** - Support for PDF, DOCX, and TXT files (up to 5MB)
-- 🤖 **Claude AI** - Powered by Anthropic Claude (OpenAI fallback available)
+- 🤖 **Multi-Provider AI** - Supports Google Gemini (free tier), Anthropic Claude, and OpenAI
 - 🔒 **Rate Limiting** - Built-in abuse protection (10 requests/minute per IP)
 - 📱 **Responsive** - Works on desktop, tablet, and mobile
 - ❤️‍🩹 **Health Check** - `/api/health` endpoint for monitoring
@@ -30,29 +30,39 @@ Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-
 
 ## Environment Variables
 
-### Required (choose one LLM provider)
+### LLM Provider (choose one - priority: Gemini > Anthropic > OpenAI)
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `ANTHROPIC_API_KEY` | Anthropic API key for Claude (preferred) | One required |
-| `OPENAI_API_KEY` | OpenAI API key (fallback) | One required |
+| `GEMINI_API_KEY` | Google Gemini API key (free tier available, default) | One required |
+| `ANTHROPIC_API_KEY` | Anthropic API key for Claude | One required |
+| `OPENAI_API_KEY` | OpenAI API key | One required |
+
+**Provider Priority**: When multiple keys are set, Gemini is used first, then Anthropic, then OpenAI.
 
 ### Optional
 
 | Variable | Default | Description |
 |----------|---------|-------------|
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Gemini model to use |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Claude model to use |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model (if using OpenAI) |
 | `PORT` | `3000` | Server port |
 
 ### Cost Estimates
 
-**Anthropic Claude (Recommended)**:
-- Claude Sonnet 4.6: ~$3/1M input, ~$15/1M output (set ANTHROPIC_MODEL=claude-haiku-4-5-20251001 for ~3x cheaper)
-- Typical contract: ~2,000-5,000 tokens input, ~2,000-3,000 output
-- **100 analyses/month**: ~$0.50-2
+**Google Gemini (Recommended for demos - FREE tier available)**:
+- Gemini 2.5 Flash: Free tier with rate limits, or pay-as-you-go
+- Free tier limits: ~15 requests/minute, ~1M tokens/day
+- Includes automatic retry with backoff for rate limits
+- **Cost for demos**: $0 on free tier
 
-**OpenAI (Alternative)**:
+**Anthropic Claude**:
+- Claude Sonnet 4.6: ~$3/1M input, ~$15/1M output
+- Claude Haiku 4.5: ~$1/1M input, ~$5/1M output (set `ANTHROPIC_MODEL=claude-haiku-4-5-20251001`)
+- **100 analyses/month**: ~$1-5
+
+**OpenAI**:
 - GPT-4o-mini: ~$0.15/1M input, ~$0.60/1M output
 - **100 analyses/month**: ~$0.50-2
 
@@ -64,7 +74,7 @@ Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-
 2. Create a new project on [Railway](https://railway.app)
 3. Connect your GitHub repository
 4. Set the root directory to `/app` in Railway settings
-5. Add environment variable `ANTHROPIC_API_KEY`
+5. Add environment variable `GEMINI_API_KEY` (get free key at https://aistudio.google.com/apikey)
 6. Deploy
 
 Railway will automatically:
@@ -81,14 +91,19 @@ cd app
 # Build
 docker build -t legop-demo .
 
-# Run with Anthropic (recommended)
+# Run with Gemini (recommended - free)
 docker run -p 3000:3000 \
-  -e ANTHROPIC_API_KEY=your-key \
+  -e GEMINI_API_KEY=your-gemini-key \
+  legop-demo
+
+# Or with Anthropic
+docker run -p 3000:3000 \
+  -e ANTHROPIC_API_KEY=your-anthropic-key \
   legop-demo
 
 # Or with OpenAI
 docker run -p 3000:3000 \
-  -e OPENAI_API_KEY=your-key \
+  -e OPENAI_API_KEY=your-openai-key \
   legop-demo
 ```
 
@@ -101,7 +116,7 @@ cd app
 npm install
 npm run build
 
-export ANTHROPIC_API_KEY=your-key
+export GEMINI_API_KEY=your-key
 npm start
 ```
 
@@ -120,6 +135,7 @@ npm start
 - **Workflow API**: 10 requests per minute per IP
 - **File Upload**: 5MB maximum file size
 - **Input Length**: 100,000 characters maximum
+- **Gemini Free Tier**: ~15 requests/minute (auto-retry with backoff)
 
 ### Health Check Response
 
@@ -132,7 +148,8 @@ npm start
   "checks": {
     "server": "ok",
     "environment": {
-      "anthropicConfigured": true,
+      "geminiConfigured": true,
+      "anthropicConfigured": false,
       "openaiConfigured": false,
       "llmAvailable": true
     }

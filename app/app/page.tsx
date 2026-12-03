@@ -40,7 +40,7 @@ export default function Home() {
             <div>
               <div className="inline-flex items-center gap-2 bg-legop-50 border border-legop-100 rounded-full px-4 py-1.5 mb-6">
                 <Sparkles className="w-4 h-4 text-legop-600" />
-                <span className="text-sm font-medium text-legop-700">Potenciado por Claude AI</span>
+                <span className="text-sm font-medium text-legop-700">Potenciado por IA</span>
               </div>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold text-legop-900 leading-tight mb-6">
                 Análisis Legal

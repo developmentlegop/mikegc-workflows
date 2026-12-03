@@ -169,7 +169,7 @@ export function AnalysisLoading({ stage, progress = 0 }: AnalysisLoadingProps) {
   const stages = {
     uploading: { label: 'Cargando documento...', description: 'Procesando su archivo' },
     processing: { label: 'Extrayendo texto...', description: 'Preparando contenido para análisis' },
-    analyzing: { label: 'Analizando contrato...', description: 'Claude está revisando su documento' },
+    analyzing: { label: 'Analizando contrato...', description: 'La IA está revisando su documento' },
   };
 
   const { label, description } = stages[stage];

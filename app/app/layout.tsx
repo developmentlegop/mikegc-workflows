@@ -4,11 +4,11 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'LegOp | Análisis Legal Inteligente',
   description: 'Transforme la revisión de contratos con inteligencia artificial. Identifique riesgos, extraiga obligaciones y acelere su práctica legal en Guatemala y Latinoamérica.',
-  keywords: ['legal', 'IA', 'contratos', 'análisis', 'flujos de trabajo', 'Guatemala', 'Latinoamérica', 'LegOp', 'Claude AI'],
+  keywords: ['legal', 'IA', 'contratos', 'análisis', 'flujos de trabajo', 'Guatemala', 'Latinoamérica', 'LegOp'],
   authors: [{ name: 'LegOp', url: 'https://thelegop.com' }],
   openGraph: {
     title: 'LegOp | Análisis Legal Inteligente',
-    description: 'Transforme la revisión de contratos con inteligencia artificial. Potenciado por Claude AI.',
+    description: 'Transforme la revisión de contratos con inteligencia artificial.',
     url: 'https://thelegop.com',
     siteName: 'LegOp',
     locale: 'es_GT',
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'LegOp | Análisis Legal Inteligente',
-    description: 'Transforme la revisión de contratos con inteligencia artificial. Potenciado por Claude AI.',
+    description: 'Transforme la revisión de contratos con inteligencia artificial.',
   },
   robots: {
     index: true,

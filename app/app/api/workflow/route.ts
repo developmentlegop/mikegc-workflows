@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
+import { GoogleGenAI } from '@google/genai';
 import { checkRateLimit, getClientIP } from '../../../lib/rate-limit';
 
 const MAX_INPUT_LENGTH = 100000;
@@ -258,7 +259,6 @@ Calidad general: Excelente / Bueno / Necesita Revisión / Crítico
 Responde siempre en español.`,
 };
 
-// Map simplified workflow IDs to the full instruction keys
 const workflowAliases: Record<string, string> = {
   'contract-review': 'contract-review',
   'obligation-extraction': 'obligation-extraction',
@@ -268,12 +268,16 @@ const workflowAliases: Record<string, string> = {
   'proofread': 'proofread',
 };
 
-type LLMProvider = 'anthropic' | 'openai';
+type LLMProvider = 'gemini' | 'anthropic' | 'openai';
 
 function getProvider(): { provider: LLMProvider; apiKey: string } | null {
+  const geminiKey = process.env.GEMINI_API_KEY;
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
 
+  if (geminiKey) {
+    return { provider: 'gemini', apiKey: geminiKey };
+  }
   if (anthropicKey) {
     return { provider: 'anthropic', apiKey: anthropicKey };
   }
@@ -281,6 +285,65 @@ function getProvider(): { provider: LLMProvider; apiKey: string } | null {
     return { provider: 'openai', apiKey: openaiKey };
   }
   return null;
+}
+
+async function sleep(ms: number): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function callGemini(
+  apiKey: string,
+  systemPrompt: string,
+  userMessage: string
+): Promise<string> {
+  const genai = new GoogleGenAI({ apiKey });
+  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  
+  const fullPrompt = `${systemPrompt}\n\n${userMessage}`;
+  
+  let lastError: any = null;
+  const maxRetries = 2;
+  
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    try {
+      const response = await genai.models.generateContent({
+        model,
+        contents: fullPrompt,
+        config: {
+          maxOutputTokens: 8192,
+          temperature: 0.3,
+        },
+      });
+      
+      const text = response.text;
+      if (!text) {
+        throw new Error('No text response from Gemini');
+      }
+      
+      if (response.candidates?.[0]?.finishReason === 'MAX_TOKENS') {
+        return text + '\n\n> _El análisis se recortó por su longitud. Pruebe con un documento más corto o un análisis más específico._';
+      }
+      
+      return text;
+    } catch (error: any) {
+      lastError = error;
+      
+      const isRateLimit = error?.status === 429 || 
+                          error?.message?.includes('429') || 
+                          error?.message?.toLowerCase().includes('rate') ||
+                          error?.message?.toLowerCase().includes('quota');
+      
+      if (isRateLimit && attempt < maxRetries - 1) {
+        const backoffMs = 2000 * (attempt + 1);
+        await sleep(backoffMs);
+        continue;
+      }
+      
+      throw error;
+    }
+  }
+  
+  throw lastError;
 }
 
 async function callAnthropic(
@@ -344,7 +407,6 @@ async function callOpenAI(
 }
 
 export async function POST(request: NextRequest) {
-  // Rate limiting
   const clientIP = getClientIP(request);
   const rateLimit = checkRateLimit(`workflow:${clientIP}`);
   
@@ -367,7 +429,6 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     
-    // Support both old and new request formats
     const workflowId = body.workflow || body.workflowId;
     const documentText = body.input || body.documentText;
 
@@ -378,7 +439,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate input length
     if (documentText.length > MAX_INPUT_LENGTH) {
       return NextResponse.json(
         { error: `El documento es demasiado largo. Máximo ${MAX_INPUT_LENGTH.toLocaleString()} caracteres permitidos.` },
@@ -386,7 +446,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Resolve workflow alias
     const resolvedWorkflowId = workflowAliases[workflowId] || workflowId;
     const instructions = workflowInstructions[resolvedWorkflowId];
     
@@ -401,8 +460,8 @@ export async function POST(request: NextRequest) {
     if (!providerConfig) {
       return NextResponse.json(
         { 
-          error: 'API key no configurada. Configure ANTHROPIC_API_KEY o OPENAI_API_KEY para habilitar el análisis con IA.',
-          details: 'Esta demo requiere una API key de Anthropic Claude (preferido) u OpenAI. Contacte a LegOp para una demostración completa.',
+          error: 'API key no configurada. Configure GEMINI_API_KEY, ANTHROPIC_API_KEY o OPENAI_API_KEY para habilitar el análisis con IA.',
+          details: 'Esta demo requiere una API key de Google Gemini (gratis), Anthropic Claude u OpenAI. Contacte a LegOp para una demostración completa.',
         },
         { status: 503 }
       );
@@ -414,7 +473,9 @@ export async function POST(request: NextRequest) {
 
     let result: string;
     
-    if (provider === 'anthropic') {
+    if (provider === 'gemini') {
+      result = await callGemini(apiKey, instructions, userMessage);
+    } else if (provider === 'anthropic') {
       result = await callAnthropic(apiKey, instructions, userMessage);
     } else {
       result = await callOpenAI(apiKey, instructions, userMessage);
@@ -438,9 +499,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (error?.status === 429 || error?.message?.includes('rate')) {
+    const isRateLimit = error?.status === 429 || 
+                        error?.message?.includes('429') || 
+                        error?.message?.toLowerCase().includes('rate') ||
+                        error?.message?.toLowerCase().includes('quota');
+    
+    if (isRateLimit) {
       return NextResponse.json(
-        { error: 'Límite de solicitudes de la API excedido. Intente de nuevo en unos momentos.' },
+        { error: 'El servicio de IA está temporalmente saturado. Espere un momento e intente de nuevo. Si usa el tier gratuito de Gemini, los límites son bajos — intente en 1-2 minutos.' },
         { status: 429 }
       );
     }

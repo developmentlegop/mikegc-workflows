@@ -12,9 +12,10 @@ export async function GET() {
     checks: {
       server: 'ok',
       environment: {
+        geminiConfigured: !!process.env.GEMINI_API_KEY,
         anthropicConfigured: !!process.env.ANTHROPIC_API_KEY,
         openaiConfigured: !!process.env.OPENAI_API_KEY,
-        llmAvailable: !!(process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY),
+        llmAvailable: !!(process.env.GEMINI_API_KEY || process.env.ANTHROPIC_API_KEY || process.env.OPENAI_API_KEY),
       },
     },
   };
