@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import Anthropic from '@anthropic-ai/sdk';
 import OpenAI from 'openai';
 
 const workflowInstructions: Record<string, string> = {
@@ -225,6 +226,77 @@ Include clause references where available.
 Respond in Spanish.`,
 };
 
+type LLMProvider = 'anthropic' | 'openai';
+
+function getProvider(): { provider: LLMProvider; apiKey: string } | null {
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+
+  if (anthropicKey) {
+    return { provider: 'anthropic', apiKey: anthropicKey };
+  }
+  if (openaiKey) {
+    return { provider: 'openai', apiKey: openaiKey };
+  }
+  return null;
+}
+
+async function callAnthropic(
+  apiKey: string,
+  systemPrompt: string,
+  userMessage: string
+): Promise<string> {
+  const anthropic = new Anthropic({ apiKey });
+  
+  const model = process.env.ANTHROPIC_MODEL || 'claude-3-haiku-20240307';
+  
+  const message = await anthropic.messages.create({
+    model,
+    max_tokens: 4096,
+    system: systemPrompt,
+    messages: [
+      {
+        role: 'user',
+        content: userMessage,
+      },
+    ],
+  });
+
+  const textBlock = message.content.find((block) => block.type === 'text');
+  if (!textBlock || textBlock.type !== 'text') {
+    throw new Error('No text response from Anthropic');
+  }
+  
+  return textBlock.text;
+}
+
+async function callOpenAI(
+  apiKey: string,
+  systemPrompt: string,
+  userMessage: string
+): Promise<string> {
+  const openai = new OpenAI({ apiKey });
+  
+  const model = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  
+  const completion = await openai.chat.completions.create({
+    model,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userMessage },
+    ],
+    temperature: 0.3,
+    max_tokens: 4000,
+  });
+
+  const result = completion.choices[0]?.message?.content;
+  if (!result) {
+    throw new Error('No response from OpenAI');
+  }
+  
+  return result;
+}
+
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
@@ -245,56 +317,40 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const apiKey = process.env.OPENAI_API_KEY;
-    if (!apiKey) {
+    const providerConfig = getProvider();
+    if (!providerConfig) {
       return NextResponse.json(
         { 
-          error: 'API key no configurada. Configure la variable de entorno OPENAI_API_KEY para habilitar el análisis con IA.',
-          details: 'Esta demo requiere una API key de OpenAI. Contacte a LegOp para una demostración completa.',
+          error: 'API key no configurada. Configure ANTHROPIC_API_KEY o OPENAI_API_KEY para habilitar el análisis con IA.',
+          details: 'Esta demo requiere una API key de Anthropic Claude (preferido) u OpenAI. Contacte a LegOp para una demostración completa.',
         },
         { status: 503 }
       );
     }
 
-    const openai = new OpenAI({ apiKey });
+    const { provider, apiKey } = providerConfig;
+    const userMessage = `Analice el siguiente documento:\n\n${documentText}`;
 
-    const completion = await openai.chat.completions.create({
-      model: process.env.OPENAI_MODEL || 'gpt-4o',
-      messages: [
-        {
-          role: 'system',
-          content: instructions,
-        },
-        {
-          role: 'user',
-          content: `Analice el siguiente documento:\n\n${documentText}`,
-        },
-      ],
-      temperature: 0.3,
-      max_tokens: 4000,
-    });
-
-    const result = completion.choices[0]?.message?.content;
-
-    if (!result) {
-      return NextResponse.json(
-        { error: 'No se recibió respuesta del modelo' },
-        { status: 500 }
-      );
+    let result: string;
+    
+    if (provider === 'anthropic') {
+      result = await callAnthropic(apiKey, instructions, userMessage);
+    } else {
+      result = await callOpenAI(apiKey, instructions, userMessage);
     }
 
-    return NextResponse.json({ result });
+    return NextResponse.json({ result, provider });
   } catch (error: any) {
     console.error('Workflow API error:', error);
 
-    if (error?.status === 401) {
+    if (error?.status === 401 || error?.message?.includes('401')) {
       return NextResponse.json(
-        { error: 'API key inválida. Verifique su configuración de OPENAI_API_KEY.' },
+        { error: 'API key inválida. Verifique su configuración.' },
         { status: 401 }
       );
     }
 
-    if (error?.status === 429) {
+    if (error?.status === 429 || error?.message?.includes('rate')) {
       return NextResponse.json(
         { error: 'Límite de tasa excedido. Intente de nuevo en unos momentos.' },
         { status: 429 }

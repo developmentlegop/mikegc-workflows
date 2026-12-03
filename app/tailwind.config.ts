@@ -9,33 +9,26 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // LegOp official brand colors from thelegop.com
-        // Primary: Blue (#2563eb) | Dark: Navy (#121a3a) | Light: (#a9c0ff)
+        // LegOp official brand colors from Keneth's assets
+        // Blue: #2563EB | Navy: #0F1E33 | Light Blue: #8DBBFF
         legop: {
-          50: '#eef2f8',
-          100: '#e4eaf6',
-          200: '#d3dbe8',
-          300: '#b8c8e6',
-          400: '#a9c0ff',
-          500: '#2563eb',
-          600: '#1d4ed8',
-          700: '#1e40af',
-          800: '#172456',
-          900: '#121a3a',
-          950: '#0e1c2b',
+          50: '#f0f6ff',
+          100: '#e0edff',
+          200: '#c7ddff',
+          300: '#8DBBFF',  // Official light blue
+          400: '#5a9aff',
+          500: '#2563EB',  // Official primary blue
+          600: '#1d4fd8',
+          700: '#1a3fb0',
+          800: '#1a3590',
+          900: '#0F1E33',  // Official navy
+          950: '#0a1424',
         },
-        // Accent colors for UI elements
+        // Alias for convenience
         accent: {
-          50: '#eef2f8',
-          100: '#e4eaf6',
-          200: '#d3dbe8',
-          300: '#b8c8e6',
-          400: '#a9c0ff',
-          500: '#2563eb',
-          600: '#1d4ed8',
-          700: '#1e40af',
-          800: '#172456',
-          900: '#121a3a',
+          light: '#8DBBFF',
+          DEFAULT: '#2563EB',
+          dark: '#0F1E33',
         },
       },
       fontFamily: {

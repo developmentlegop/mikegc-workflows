@@ -16,7 +16,14 @@ export const metadata: Metadata = {
   },
 };
 
-function LegOpLogo({ className = "h-10 w-10" }: { className?: string }) {
+function LegOpLogo({ className = "h-10 w-10", variant = "primary" }: { className?: string; variant?: "primary" | "light" | "navy" }) {
+  const colors = {
+    primary: { arc: "#2563EB", dot: "#0F1E33" },
+    light: { arc: "#8DBBFF", dot: "#8DBBFF" },
+    navy: { arc: "#0F1E33", dot: "#0F1E33" },
+  };
+  const { arc, dot } = colors[variant];
+  
   return (
     <svg
       className={className}
@@ -26,13 +33,13 @@ function LegOpLogo({ className = "h-10 w-10" }: { className?: string }) {
       aria-label="LegOp"
     >
       <path
-        d="M11 39 Q11 13 34 13"
+        d="M8 40 Q8 10 26 10"
         fill="none"
-        stroke="#2563eb"
-        strokeWidth="6.5"
+        stroke={arc}
+        strokeWidth="5"
         strokeLinecap="round"
       />
-      <circle cx="38.5" cy="13" r="5.5" fill="#121a3a" />
+      <circle cx="29" cy="10" r="4.5" fill={dot} />
     </svg>
   );
 }
@@ -85,10 +92,7 @@ export default function RootLayout({
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               <div>
                 <div className="flex items-center mb-4">
-                  <svg className="h-8 w-8" viewBox="0 0 48 48" fill="none">
-                    <path d="M11 39 Q11 13 34 13" fill="none" stroke="#a9c0ff" strokeWidth="6.5" strokeLinecap="round" />
-                    <circle cx="38.5" cy="13" r="5.5" fill="#a9c0ff" />
-                  </svg>
+                  <LegOpLogo className="h-8 w-8" variant="light" />
                   <span className="ml-2 text-lg font-semibold text-white">
                     LegOp
                   </span>

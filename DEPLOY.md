@@ -21,19 +21,30 @@ This application is based on [MikeGC Legal Workflows](https://github.com/open-le
 
 ## Required Environment Variables
 
+### LLM Provider (choose one)
+
+The application supports **Anthropic Claude** (recommended) or **OpenAI**. Anthropic is the default when both keys are present.
+
 | Variable | Description | Required | Paid Service |
 |----------|-------------|----------|--------------|
-| `OPENAI_API_KEY` | OpenAI API key for LLM processing | Yes | Yes - ~$0.01-0.10 per workflow run depending on document size |
-| `OPENAI_MODEL` | Model to use (default: `gpt-4o`) | No | Varies by model |
+| `ANTHROPIC_API_KEY` | Anthropic API key for Claude (preferred) | One of these | Yes |
+| `ANTHROPIC_MODEL` | Claude model (default: `claude-3-haiku-20240307`) | No | Varies |
+| `OPENAI_API_KEY` | OpenAI API key (fallback) | One of these | Yes |
+| `OPENAI_MODEL` | OpenAI model (default: `gpt-4o-mini`) | No | Varies |
 | `PORT` | Server port (default: `3000`) | No | No |
 
 ### Cost Estimates
 
-- **OpenAI API**: Approximately $0.01-0.10 per workflow execution depending on document length and selected model
-  - GPT-4o: ~$2.50/1M input tokens, ~$10/1M output tokens
-  - GPT-4o-mini: ~$0.15/1M input tokens, ~$0.60/1M output tokens (cheaper alternative)
-  - Typical contract analysis: 2,000-5,000 tokens input, 1,000-3,000 tokens output
-  - **Monthly estimate**: For 100 analyses/month with GPT-4o-mini: ~$2-5/month
+**Anthropic Claude (Recommended)**:
+- Claude 3 Haiku: ~$0.25/1M input tokens, ~$1.25/1M output tokens
+- Claude 3.5 Sonnet: ~$3/1M input tokens, ~$15/1M output tokens
+- Typical contract analysis: 2,000-5,000 tokens input, 1,000-3,000 tokens output
+- **Monthly estimate**: For 100 analyses/month with Claude 3 Haiku: ~$0.50-2/month
+
+**OpenAI (Alternative)**:
+- GPT-4o-mini: ~$0.15/1M input tokens, ~$0.60/1M output tokens
+- GPT-4o: ~$2.50/1M input tokens, ~$10/1M output tokens
+- **Monthly estimate**: For 100 analyses/month with GPT-4o-mini: ~$0.50-2/month
 
 ## Deployment Options
 
@@ -44,7 +55,8 @@ This application is based on [MikeGC Legal Workflows](https://github.com/open-le
 3. Connect your GitHub repository
 4. Set the root directory to `/app` in Railway settings
 5. Add required environment variables in Railway's Variables tab:
-   - `OPENAI_API_KEY`: Your OpenAI API key
+   - `ANTHROPIC_API_KEY`: Your Anthropic API key (recommended), OR
+   - `OPENAI_API_KEY`: Your OpenAI API key (alternative)
 6. Deploy
 
 Railway will automatically:
@@ -61,9 +73,14 @@ cd app
 # Build the Docker image
 docker build -t legop-demo .
 
-# Run the container
+# Run the container (using Anthropic Claude - recommended)
 docker run -p 3000:3000 \
-  -e OPENAI_API_KEY=your-api-key-here \
+  -e ANTHROPIC_API_KEY=your-anthropic-key-here \
+  legop-demo
+
+# Or with OpenAI
+docker run -p 3000:3000 \
+  -e OPENAI_API_KEY=your-openai-key-here \
   legop-demo
 ```
 
@@ -78,8 +95,10 @@ cd app
 # Install dependencies
 npm install
 
-# Set environment variables
-export OPENAI_API_KEY=your-api-key-here
+# Set environment variables (Anthropic recommended)
+export ANTHROPIC_API_KEY=your-anthropic-key-here
+# Or use OpenAI
+# export OPENAI_API_KEY=your-openai-key-here
 
 # Build the application
 npm run build
@@ -90,13 +109,19 @@ npm start
 
 ## Configuration
 
-### Using a Different LLM
+### LLM Provider Selection
 
-The application uses OpenAI by default. To use a different model:
+The application supports two LLM providers:
 
-1. Set `OPENAI_MODEL` to your preferred model (e.g., `gpt-4o-mini` for lower costs)
+1. **Anthropic Claude (Default/Recommended)**: Set `ANTHROPIC_API_KEY`
+   - Default model: `claude-3-haiku-20240307` (fast and cheap)
+   - Override with: `ANTHROPIC_MODEL=claude-3-5-sonnet-20241022` (more capable)
 
-For other LLM providers (Anthropic, Azure OpenAI, etc.), the API route at `app/api/workflow/route.ts` would need modification.
+2. **OpenAI (Fallback)**: Set `OPENAI_API_KEY` (used only if Anthropic key is not set)
+   - Default model: `gpt-4o-mini`
+   - Override with: `OPENAI_MODEL=gpt-4o`
+
+When both keys are configured, Anthropic is used by default.
 
 ### Customizing Demo Data
 

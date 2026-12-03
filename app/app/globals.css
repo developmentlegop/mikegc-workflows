@@ -3,11 +3,11 @@
 @tailwind utilities;
 
 :root {
-  --color-accent: #2563eb;
-  --color-accent-dark: #1d4ed8;
-  --color-dark: #121a3a;
-  --color-light: #a9c0ff;
-  --color-text: #141a33;
+  /* Official LegOp brand colors from Keneth's assets */
+  --color-blue: #2563EB;
+  --color-navy: #0F1E33;
+  --color-light-blue: #8DBBFF;
+  --color-text: #0F1E33;
   --color-bg: #ffffff;
 }
 

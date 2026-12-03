@@ -104,13 +104,13 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
-      {/* Hero Section - LegOp official dark navy (#121a3a) */}
+      {/* Hero Section - LegOp official navy (#0F1E33) */}
       <section className="bg-legop-900 text-white py-20 relative overflow-hidden">
         {/* Background animated logo mark */}
         <div className="absolute right-0 bottom-0 opacity-10 pointer-events-none">
           <svg className="w-[600px] h-[600px]" viewBox="0 0 48 48" fill="none">
-            <path d="M11 39 Q11 13 34 13" fill="none" stroke="#a9c0ff" strokeWidth="2" strokeLinecap="round" />
-            <circle cx="38.5" cy="13" r="3" fill="#a9c0ff" />
+            <path d="M8 40 Q8 10 26 10" fill="none" stroke="#8DBBFF" strokeWidth="2" strokeLinecap="round" />
+            <circle cx="29" cy="10" r="3" fill="#8DBBFF" />
           </svg>
         </div>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
