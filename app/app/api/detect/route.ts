@@ -62,7 +62,7 @@ export async function POST(request: NextRequest) {
   const local = detectLocally(text);
   if (!getProvider()) return NextResponse.json(local);
   try {
-    const raw = await generate(buildPrompt(), `<<<DOC\n${text.slice(0, 12000)}\nDOC>>>`, { json: true, maxTokens: 1024, temperature: 0 });
+    const raw = await generate(buildPrompt(), `<<<DOC\n${text.slice(0, 12000)}\nDOC>>>`, { json: true, maxTokens: 1024, temperature: 0, quick: true });
     const json = JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
     return NextResponse.json(sanitize(json, local));
   } catch (error: any) {

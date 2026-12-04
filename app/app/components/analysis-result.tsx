@@ -1,6 +1,6 @@
 'use client';
 
-import { Children, ReactNode, isValidElement, useEffect, useState } from 'react';
+import { Children, ReactNode, isValidElement, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Check, Copy, Download, Printer } from 'lucide-react';
@@ -32,6 +32,14 @@ export interface ReportMeta {
 
 export function AnalysisReport({ result, meta }: { result: string; meta: ReportMeta }) {
   const [copied, setCopied] = useState(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // Label every cell with its column header so tables can stack as cards on narrow screens.
+  useEffect(() => {
+    bodyRef.current?.querySelectorAll('table').forEach(table => {
+      const heads = Array.from(table.querySelectorAll('thead th')).map(th => th.textContent?.trim() || '');
+      table.querySelectorAll('tbody tr').forEach(tr => tr.querySelectorAll('td').forEach((td, i) => td.setAttribute('data-label', heads[i] || '')));
+    });
+  }, [result]);
   const header = `# ${meta.workflowName}: ${meta.documentName}\n\n- Leído como: ${meta.seat}\n- Preparado por: ${meta.brandName}${meta.preparedFor ? ` para ${meta.preparedFor}` : ''}\n- Fecha: ${new Date().toLocaleDateString('es-GT')}\n\n`;
   const full = header + result + '\n\n---\nRevisión preliminar. No sustituye la opinión de un abogado sobre su caso.\n';
 
@@ -79,13 +87,13 @@ export function AnalysisReport({ result, meta }: { result: string; meta: ReportM
           </div>
         </div>
       </header>
-      <div className="report prose prose-sm sm:prose-base max-w-none p-5 sm:p-7
+      <div ref={bodyRef} className="report prose prose-sm sm:prose-base max-w-none p-5 sm:p-7
         prose-headings:text-ink-900 prose-headings:font-semibold prose-h2:text-lg prose-h2:mt-8 prose-h2:mb-3 prose-h2:pb-2 prose-h2:border-b prose-h2:border-ink-100
         prose-h3:text-base prose-p:text-ink-700 prose-li:text-ink-700 prose-strong:text-ink-900 prose-a:text-brand-600">
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
-            table: ({ children }) => <div className="not-prose my-4 overflow-x-auto rounded-xl border border-ink-100"><table className="min-w-full">{children}</table></div>,
+            table: ({ children }) => <div className="report-table not-prose my-4 overflow-x-auto rounded-xl border border-ink-100"><table className="min-w-full">{children}</table></div>,
             strong: ({ children }) => {
               const cls = LEVEL[textOf(children).trim().toLowerCase()];
               return cls

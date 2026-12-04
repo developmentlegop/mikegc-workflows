@@ -275,6 +275,9 @@ export default function AnalyzePage() {
                         ? 'No pudimos identificarlo con certeza. Elíjalo para ver las partes que corresponden.'
                         : docTypeId === detection.docTypeId ? 'Identificado a partir del texto. Cámbielo si no es correcto.' : 'Elegido por usted.'}
                     </p>
+                    {!docType && detection.parties.length > 0 && (
+                      <p className="mt-1 text-xs text-ink-600">Partes encontradas: {detection.parties.map(p => p.name).filter(Boolean).join(' · ')}</p>
+                    )}
                   </div>
 
                   {docType && (

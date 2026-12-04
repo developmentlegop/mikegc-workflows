@@ -34,6 +34,14 @@
   .report table { @apply w-full border-collapse text-sm; }
   .report th { @apply bg-paper border border-ink-100 px-3 py-2 text-left font-semibold text-ink-900 align-top; }
   .report td { @apply border border-ink-100 px-3 py-2 text-ink-700 align-top; }
+  @media screen and (max-width: 639px) {
+    .report .report-table { @apply border-0 overflow-visible; }
+    .report .report-table thead { @apply sr-only; }
+    .report .report-table table, .report .report-table tbody, .report .report-table tr, .report .report-table td { @apply block w-full; }
+    .report .report-table tr { @apply mb-3 rounded-xl border border-ink-100 bg-white px-3 py-2; }
+    .report .report-table td { @apply border-0 px-0 py-1.5; }
+    .report .report-table td[data-label]:not([data-label=""])::before { content: attr(data-label); @apply block text-[11px] font-semibold uppercase tracking-wide text-ink-400; }
+  }
 }
 
 @media print {

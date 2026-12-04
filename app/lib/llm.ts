@@ -22,38 +22,54 @@ export function isOverloaded(error: any): boolean {
 
 export const TRUNCATION_NOTE = '\n\n> El análisis se recortó por su longitud. Pruebe con un documento más corto o con un análisis más específico.';
 
-interface CallOptions { json?: boolean; maxTokens?: number; temperature?: number; }
+interface CallOptions { json?: boolean; maxTokens?: number; temperature?: number; quick?: boolean; }
+
+/** Models to try in order. The free tier limits each model separately, so a second model absorbs spikes. */
+export function geminiModels(): string[] {
+  const primary = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const fallbacks = (process.env.GEMINI_FALLBACK_MODELS ?? 'gemini-3.1-flash-lite,gemini-flash-latest')
+    .split(',').map(m => m.trim()).filter(Boolean);
+  return Array.from(new Set([primary, ...fallbacks]));
+}
+
+async function callGeminiModel(genai: GoogleGenAI, model: string, system: string, user: string, o: CallOptions): Promise<string> {
+  const response = await genai.models.generateContent({
+    model,
+    contents: user,
+    config: {
+      systemInstruction: system,
+      maxOutputTokens: o.maxTokens ?? 8192,
+      temperature: o.temperature ?? 0.2,
+      ...(o.json ? { responseMimeType: 'application/json' } : {}),
+    },
+  });
+  const text = response.text;
+  if (!text) throw new Error('Empty response');
+  if (!o.json && response.candidates?.[0]?.finishReason === 'MAX_TOKENS') return text + TRUNCATION_NOTE;
+  return text;
+}
 
 async function callGemini(apiKey: string, system: string, user: string, o: CallOptions): Promise<string> {
   const genai = new GoogleGenAI({ apiKey });
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  // quick: one try on the primary model only (callers with a local fallback, like detection).
+  const models = o.quick ? geminiModels().slice(0, 1) : geminiModels();
+  const attempts = o.quick ? 1 : 2;
+  let overloaded: any = null;
   let lastError: any = null;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const response = await genai.models.generateContent({
-        model,
-        contents: user,
-        config: {
-          systemInstruction: system,
-          maxOutputTokens: o.maxTokens ?? 8192,
-          temperature: o.temperature ?? 0.3,
-          ...(o.json ? { responseMimeType: 'application/json' } : {}),
-        },
-      });
-      const text = response.text;
-      if (!text) throw new Error('Empty response');
-      if (!o.json && response.candidates?.[0]?.finishReason === 'MAX_TOKENS') return text + TRUNCATION_NOTE;
-      return text;
-    } catch (error: any) {
-      lastError = error;
-      if (isOverloaded(error) && attempt < 2) {
-        await sleep(2000 * (attempt + 1));
-        continue;
+  for (const model of models) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        return await callGeminiModel(genai, model, system, user, o);
+      } catch (error: any) {
+        lastError = error;
+        if (!isOverloaded(error)) break; // e.g. unknown fallback model: move on to the next one
+        overloaded = error;
+        if (attempt < attempts - 1) await sleep(1500 + Math.random() * 1500);
       }
-      throw error;
     }
+    console.warn('Gemini model unavailable, trying next:', model, lastError?.status || '');
   }
-  throw lastError;
+  throw overloaded || lastError;
 }
 
 async function callAnthropic(apiKey: string, system: string, user: string, o: CallOptions): Promise<string> {

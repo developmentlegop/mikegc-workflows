@@ -45,6 +45,7 @@ Based on [MikeGC Legal Workflows](https://github.com/open-legal-products/mikegc-
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model to use |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.1-flash-lite,gemini-flash-latest` | Models tried in order when the main one is overloaded (503) or out of free quota (429). Set to empty to disable |
 | `ANTHROPIC_MODEL` | `claude-sonnet-4-6` | Claude model to use |
 | `OPENAI_MODEL` | `gpt-4o-mini` | OpenAI model (if using OpenAI) |
 | `PORT` | `3000` | Server port |
