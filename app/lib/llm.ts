@@ -40,6 +40,7 @@ async function callGeminiModel(genai: GoogleGenAI, model: string, system: string
       systemInstruction: system,
       maxOutputTokens: o.maxTokens ?? 8192,
       temperature: o.temperature ?? 0.2,
+      seed: 7, // best-effort determinism: the same document and seat should get the same levels
       ...(o.json ? { responseMimeType: 'application/json' } : {}),
     },
   });
@@ -51,8 +52,8 @@ async function callGeminiModel(genai: GoogleGenAI, model: string, system: string
 
 async function callGemini(apiKey: string, system: string, user: string, o: CallOptions): Promise<string> {
   const genai = new GoogleGenAI({ apiKey });
-  // quick: one try on the primary model only (callers with a local fallback, like detection).
-  const models = o.quick ? geminiModels().slice(0, 1) : geminiModels();
+  // quick: one try on each of the first two models (callers with a local fallback, like detection).
+  const models = o.quick ? geminiModels().slice(0, 2) : geminiModels();
   const attempts = o.quick ? 1 : 2;
   let overloaded: any = null;
   let lastError: any = null;

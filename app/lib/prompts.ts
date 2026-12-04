@@ -106,6 +106,8 @@ const FORMAT_RULES = `FORMATO
 - Empieza directamente con la primera sección. Nada de introducciones ("Como asistente...", "He analizado...", "A continuación...") ni despedidas.
 - No menciones que eres un modelo, una IA o un asistente. No uses emojis.
 - Para el nivel de cada riesgo escribe exactamente **Alto**, **Medio** o **Bajo** en negrita.
+- Criterio de nivel (aplícalo siempre igual): **Alto** = puede costarle al lector más de un mes de pagos o de renta, hacerle perder un derecho principal o dejarlo sin defensa; **Medio** = costo o perjuicio acotado, o que solo ocurre si se da una condición; **Bajo** = formal, poco probable o fácil de corregir.
+- No califiques una cláusula de "nula" salvo que la ley lo diga con claridad; distingue entre nula, inexigible, abusiva o difícil de probar. Un documento privado no es nulo por no ser escritura pública.
 - Cita la cláusula de donde sale cada hallazgo (por ejemplo "Cláusula Séptima").
 - Si algo importante no está en el documento, dilo ("El contrato no regula...") en lugar de suponerlo.
 - Si una misma persona aparece en más de un papel (por ejemplo, representante de una parte y fiador), señálalo y explica qué implica para el lector.
@@ -172,6 +174,7 @@ Ordénalos de mayor a menor nivel.
 Lista priorizada. Para cada punto: qué pedir, por qué y una propuesta de redacción breve.
 ## Señales de alerta
 ## Lo que ${mode === 'advisor' ? 'favorece a su cliente' : you('le favorece', 'te favorece')}
+Solo cláusulas que probablemente se sostengan ante un juez. Las que lo favorecen pero son de validez dudosa (por ejemplo, cesión de lo creado fuera de la jornada y sin recursos del empleador, renuncias a derechos irrenunciables, penalidades desproporcionadas) van en la tabla de riesgos como "puede no sostenerse", no aquí.
 ## Antes de firmar
 Pasos concretos y documentos que conviene pedir.${mode === 'advisor' ? '\n## Para explicar al cliente' : ''}`;
 }
