@@ -8,7 +8,7 @@ const rateLimitStore = new Map<string, RateLimitEntry>();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
 const MAX_REQUESTS_PER_WINDOW = 10; // 10 requests per minute for API
 
-export function checkRateLimit(identifier: string): {
+export function checkRateLimit(identifier: string, maxRequests: number = MAX_REQUESTS_PER_WINDOW): {
   allowed: boolean;
   remaining: number;
   resetIn: number;
@@ -28,12 +28,12 @@ export function checkRateLimit(identifier: string): {
     });
     return {
       allowed: true,
-      remaining: MAX_REQUESTS_PER_WINDOW - 1,
+      remaining: maxRequests - 1,
       resetIn: RATE_LIMIT_WINDOW_MS,
     };
   }
 
-  if (entry.count >= MAX_REQUESTS_PER_WINDOW) {
+  if (entry.count >= maxRequests) {
     return {
       allowed: false,
       remaining: 0,
@@ -44,7 +44,7 @@ export function checkRateLimit(identifier: string): {
   entry.count++;
   return {
     allowed: true,
-    remaining: MAX_REQUESTS_PER_WINDOW - entry.count,
+    remaining: maxRequests - entry.count,
     resetIn: entry.resetTime - now,
   };
 }

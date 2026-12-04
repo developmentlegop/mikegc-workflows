@@ -2,67 +2,42 @@
 @tailwind components;
 @tailwind utilities;
 
+/* LegOp defaults; overwritten at runtime by the active brand (see lib/brand.ts). */
 :root {
-  --color-blue: #2563EB;
-  --color-navy: #0F1E33;
-  --color-light-blue: #8DBBFF;
+  --brand-50: 241 245 254; --brand-100: 225 234 252; --brand-200: 191 207 249; --brand-300: 146 177 245; --brand-400: 92 138 240;
+  --brand-500: 37 99 235; --brand-600: 33 87 207; --brand-700: 28 74 176;
+  --ink-50: 243 244 245; --ink-100: 231 232 235; --ink-200: 211 212 219; --ink-300: 161 163 173; --ink-400: 151 153 165;
+  --ink-500: 115 118 133; --ink-600: 79 83 101; --ink-700: 55 60 80; --ink-800: 31 37 59; --ink-900: 20 26 51; --ink-950: 14 18 36;
+  --accent: 169 192 255;
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-
+  html { scroll-behavior: smooth; }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+    @apply text-ink-900 bg-white;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
   }
-
-  ::selection {
-    background-color: rgba(37, 99, 235, 0.2);
-    color: #0F1E33;
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--color-blue);
-    outline-offset: 2px;
-  }
+  h1, h2, h3 { letter-spacing: -0.02em; }
+  ::selection { background-color: rgb(var(--brand-500) / 0.18); }
+  :focus-visible { outline: 2px solid rgb(var(--brand-500)); outline-offset: 2px; }
 }
 
 @layer components {
-  .prose table {
-    @apply w-full border-collapse text-sm;
+  .container-page { @apply max-w-6xl mx-auto px-5 sm:px-8; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-600; }
+  .field-label { @apply block text-sm font-medium text-ink-900 mb-1.5; }
+  .field-input {
+    @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900 placeholder:text-ink-400
+      focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20;
   }
-
-  .prose th {
-    @apply bg-gray-50 border border-gray-200 px-4 py-2 text-left font-semibold text-gray-700;
-  }
-
-  .prose td {
-    @apply border border-gray-200 px-4 py-2 text-gray-600;
-  }
-
-  .prose table tr:hover td {
-    @apply bg-gray-50;
-  }
+  .report table { @apply w-full border-collapse text-sm; }
+  .report th { @apply bg-paper border border-ink-100 px-3 py-2 text-left font-semibold text-ink-900 align-top; }
+  .report td { @apply border border-ink-100 px-3 py-2 text-ink-700 align-top; }
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-@keyframes dash {
-  0% {
-    stroke-dashoffset: 60;
-  }
-  50% {
-    stroke-dashoffset: 0;
-  }
-  100% {
-    stroke-dashoffset: -60;
-  }
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+  .report { font-size: 11pt; }
 }
