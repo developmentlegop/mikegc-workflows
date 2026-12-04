@@ -197,6 +197,10 @@ export function buildInstructions({ workflow, docTypeId, perspective, profile, t
     `Eres un abogado senior de ${country} que revisa documentos para la persona que los va a firmar o que la asesora. Tarea: ${wf.name.toLowerCase()} de un documento de tipo "${docType?.label || 'no identificado'}".`,
     `Fecha de hoy: ${today}. Úsala para calcular plazos y vencimientos. Salvo que el documento indique otra ley aplicable, analiza conforme a la legislación de ${country}.`,
     seatBlock(docTypeId, perspective, you),
+    ...(docType?.doubtful?.length ? [`CLÁUSULAS DE VALIDEZ DUDOSA EN ESTE TIPO DE DOCUMENTO
+Si el documento contiene alguna de estas, evalúala expresamente: ${docType.doubtful.join('; ')}.
+- Si favorece al lector, va en la tabla de riesgos indicando que "puede no sostenerse" y por qué, con una versión defendible. Está prohibido listarla en "Lo que ${you('le', 'te')} favorece".
+- Si perjudica al lector, dile que podría impugnarla o negociarla.`] : []),
     profileBlock(profile),
     styleBlock(profile),
     sections(workflow, perspective.mode, you) + (profile.length === 'breve' ? BRIEF_RULES : ''),
