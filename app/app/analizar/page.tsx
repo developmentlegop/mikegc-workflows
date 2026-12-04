@@ -1,535 +1,403 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { FileText, Upload, ClipboardPaste, ChevronRight, Sparkles, ArrowLeft, Building2, Scale, FileSignature, Zap } from 'lucide-react';
-import { Button, Card, CardContent, Tabs, Badge, Alert } from '../components/ui';
+import { ArrowLeft, FileText, RefreshCw, UserRound } from 'lucide-react';
+import { SiteFooter, SiteHeader } from '../components/site-chrome';
+import { Alert, Button, Card } from '../components/ui';
 import { FileUpload, TextPaste } from '../components/file-upload';
-import { AnalysisResult, AnalysisLoading } from '../components/analysis-result';
+import { AnalysisLoading, AnalysisReport } from '../components/analysis-result';
+import { useBrand } from '../components/brand';
+import { useProfile } from '../components/use-profile';
+import { DEMO_CONTRACTS } from '../../lib/demo-contracts';
+import { DOC_TYPES, Detection, GENERIC_ROLES, Perspective, describePerspective, getDocType, suggestedParty, validatePerspective } from '../../lib/doc-types';
+import { WORKFLOWS, WorkflowId } from '../../lib/prompts';
+import { isProfileSet, styleSummary } from '../../lib/profile';
 
-// Demo contracts with realistic Guatemalan legal content
-const demoContracts = [
-  {
-    id: 'arrendamiento',
-    title: 'Contrato de Arrendamiento Comercial',
-    description: 'Local comercial en Zona 10, Guatemala',
-    icon: Building2,
-    details: 'Q180,000/año • 5 años • Garantía incluida',
-    content: `CONTRATO DE ARRENDAMIENTO COMERCIAL
+type Source = 'demo' | 'upload' | 'paste';
+type Phase = 'setup' | 'analyzing' | 'result';
+const MAX = 100000;
 
-PRIMERA: PARTES CONTRATANTES
-ARRENDADOR: Inmobiliaria Centro Capital, S.A., representada por María Elena Rodríguez García, Notaria, con NIT 1234567-8
-ARRENDATARIO: Comercializadora del Norte, Limitada, representada por Juan Carlos López Morales, con NIT 8765432-1
+interface Doc { name: string; content: string; }
 
-SEGUNDA: OBJETO DEL CONTRATO
-El Arrendador da en arrendamiento al Arrendatario el local comercial ubicado en la 12 Avenida 15-85 Zona 10, Guatemala, con un área de 350 metros cuadrados, para uso exclusivo de oficinas administrativas y sala de exhibición.
-
-TERCERA: PLAZO Y RENTA
-El plazo del presente contrato es de CINCO (5) AÑOS, iniciando el uno de enero de dos mil veinticinco. La renta mensual será de QUINCE MIL QUETZALES (Q15,000.00), pagaderos los primeros cinco días de cada mes.
-
-CUARTA: INCREMENTO ANUAL
-La renta se incrementará anualmente en un OCHO POR CIENTO (8%) sobre la renta del año anterior, de forma automática sin necesidad de notificación previa.
-
-QUINTA: DEPÓSITO EN GARANTÍA
-El Arrendatario entrega en este acto la cantidad de CUARENTA Y CINCO MIL QUETZALES (Q45,000.00) equivalente a tres meses de renta, como depósito en garantía.
-
-SEXTA: OBLIGACIONES DEL ARRENDATARIO
-a) Pagar puntualmente la renta convenida
-b) Mantener el local en buen estado de conservación
-c) No subarrendar sin autorización escrita del Arrendador
-d) Permitir inspecciones con 48 horas de anticipación
-e) Pagar servicios de agua, luz, teléfono e internet
-f) Contratar seguro contra incendio por un mínimo de Q500,000
-
-SÉPTIMA: CLÁUSULA DE TERMINACIÓN ANTICIPADA
-El Arrendatario podrá terminar anticipadamente el contrato pagando una penalización equivalente a SEIS (6) meses de renta vigente, con preaviso de 90 días.
-
-OCTAVA: MEJORAS AL INMUEBLE
-Cualquier mejora o modificación al inmueble requerirá autorización escrita del Arrendador. Las mejoras quedarán en beneficio del inmueble sin derecho a reembolso, salvo pacto en contrario.
-
-NOVENA: JURISDICCIÓN
-Para cualquier controversia derivada de este contrato, las partes se someten a los tribunales de Guatemala, renunciando expresamente a cualquier otro fuero.
-
-Firmado en Guatemala, a los quince días del mes de diciembre de dos mil veinticuatro.`,
-  },
-  {
-    id: 'servicios-legales',
-    title: 'Contrato de Servicios Legales',
-    description: 'Asesoría jurídica corporativa mensual',
-    icon: Scale,
-    details: 'Q25,000/mes • Honorarios contingentes • Confidencial',
-    content: `CONTRATO DE PRESTACIÓN DE SERVICIOS LEGALES CORPORATIVOS
-
-PRIMERA: COMPARECIENTES
-CLIENTE: Exportadora de Productos Agrícolas de Guatemala, S.A. (EXPAGUA), representada por Roberto Alejandro Méndez Paz, Presidente del Consejo de Administración.
-FIRMA LEGAL: Bufete Jurídico Centroamericano & Asociados, representado por Licda. Carmen Lucía Villanueva de Santos, Socia Directora.
-
-SEGUNDA: OBJETO DEL CONTRATO
-La Firma Legal se compromete a prestar servicios de asesoría jurídica integral al Cliente, incluyendo:
-a) Consultoría legal corporativa permanente
-b) Revisión de contratos comerciales nacionales e internacionales
-c) Representación ante autoridades administrativas
-d) Asesoría en materia laboral y tributaria
-e) Gestión de propiedad intelectual y marcas
-
-TERCERA: HONORARIOS
-3.1 Cuota Mensual Fija: VEINTICINCO MIL QUETZALES (Q25,000.00) por servicios de consultoría permanente, pagaderos dentro de los primeros diez días de cada mes.
-3.2 Honorarios Adicionales: Los litigios, trámites extraordinarios y servicios especializados se facturarán adicionalmente según la tabla de honorarios anexa.
-3.3 Éxito en Litigios: En caso de litigios con sentencia favorable, se aplicará un honorario de éxito del QUINCE POR CIENTO (15%) sobre el monto recuperado o el valor del beneficio obtenido.
-
-CUARTA: CONFIDENCIALIDAD
-La Firma Legal se obliga a mantener absoluta confidencialidad sobre toda la información proporcionada por el Cliente, esta obligación sobrevivirá a la terminación del presente contrato por un período de DIEZ (10) AÑOS.
-
-QUINTA: CONFLICTO DE INTERESES
-La Firma Legal declara no tener relación profesional con competidores directos del Cliente y se compromete a abstenerse de representar intereses contrarios durante la vigencia de este contrato.
-
-SEXTA: PLAZO Y TERMINACIÓN
-El presente contrato tiene una vigencia de DOS (2) AÑOS, renovable automáticamente por períodos iguales. Cualquiera de las partes podrá darlo por terminado con preaviso de SESENTA (60) días.
-
-SÉPTIMA: LIMITACIÓN DE RESPONSABILIDAD
-La responsabilidad máxima de la Firma Legal por errores u omisiones profesionales estará limitada al monto de los honorarios percibidos durante los últimos DOCE (12) meses.
-
-OCTAVA: PROPIEDAD INTELECTUAL DE TRABAJOS
-Los documentos, opiniones legales y estrategias desarrolladas serán propiedad exclusiva del Cliente una vez cancelados los honorarios correspondientes.
-
-NOVENA: SEGUROS
-La Firma Legal mantiene vigente una póliza de seguro de responsabilidad profesional por un monto mínimo de UN MILLÓN DE QUETZALES (Q1,000,000.00).
-
-Firmado en la Ciudad de Guatemala, el día veinte de noviembre de dos mil veinticuatro.`,
-  },
-  {
-    id: 'compraventa',
-    title: 'Contrato de Compraventa de Inmueble',
-    description: 'Casa residencial en Santa Catarina Pinula',
-    icon: FileSignature,
-    details: 'Q2,850,000 • Escrituración • Financiamiento',
-    content: `ESCRITURA PÚBLICA DE COMPRAVENTA DE BIEN INMUEBLE
-
-NÚMERO VEINTITRÉS (23). En la ciudad de Guatemala, el día cinco de diciembre de dos mil veinticuatro, ANTE MÍ: JORGE ANTONIO CASTILLO ARÉVALO, Notario, comparecen:
-
-VENDEDOR: ANA PATRICIA HERNÁNDEZ SOLÍS DE ESCOBAR, guatemalteca, casada, administradora de empresas, de este domicilio, quien se identifica con DPI 2345 67890 0101.
-
-COMPRADORES: CARLOS ENRIQUE RAMÍREZ FUENTES y MARÍA JOSÉ MONTENEGRO DE RAMÍREZ, ambos guatemaltecos, casados entre sí, ingenieros civiles, vecinos de Guatemala, quienes se identifican con DPI 3456 78901 0102 y 4567 89012 0103 respectivamente.
-
-PRIMERA: VENTA. La señora HERNÁNDEZ SOLÍS DE ESCOBAR VENDE a los señores RAMÍREZ FUENTES y MONTENEGRO DE RAMÍREZ, quienes COMPRAN para su patrimonio conyugal, el bien inmueble siguiente:
-
-FINCA: Inscrita en el Registro de la Propiedad bajo número 45678, folio 234, libro 567 de Guatemala.
-UBICACIÓN: 5a Calle 12-45 Residenciales Los Eucaliptos, Santa Catarina Pinula, Guatemala.
-ÁREA: Seiscientos metros cuadrados de terreno.
-CONSTRUCCIÓN: Casa de habitación de dos niveles con tres dormitorios, sala, comedor, cocina, estudio, tres baños completos, área de servicio, jardín y garaje para dos vehículos.
-
-SEGUNDA: PRECIO Y FORMA DE PAGO.
-El precio total de la compraventa es de DOS MILLONES OCHOCIENTOS CINCUENTA MIL QUETZALES (Q2,850,000.00), que se pagará así:
-a) OCHOCIENTOS CINCUENTA MIL QUETZALES (Q850,000.00) que los compradores entregan en este acto mediante cheque de caja número 123456 del Banco Industrial.
-b) DOS MILLONES DE QUETZALES (Q2,000,000.00) que los compradores pagarán mediante crédito hipotecario otorgado por Banco G&T Continental, según escritura 456 de fecha tres de diciembre del presente año.
-
-TERCERA: GRAVÁMENES. La vendedora garantiza que el inmueble se encuentra libre de gravámenes, limitaciones, anotaciones o demandas, excepto la hipoteca que se constituye en esta misma fecha a favor de Banco G&T Continental.
-
-CUARTA: POSESIÓN. La posesión material del inmueble se entregará a los compradores a más tardar el quince de enero de dos mil veinticinco, una vez cancelado el saldo mediante el crédito hipotecario.
-
-QUINTA: GASTOS E IMPUESTOS. Los gastos de escrituración, impuestos de timbres fiscales, honorarios notariales y gastos de inscripción en el Registro de la Propiedad serán por cuenta de LOS COMPRADORES, estimados en Q95,000.00.
-
-SEXTA: VICIOS OCULTOS. La vendedora garantiza el inmueble contra vicios ocultos por un período de UN (1) AÑO contado desde la fecha de entrega de la posesión.
-
-SÉPTIMA: DECLARACIONES DE LA VENDEDORA.
-La vendedora declara bajo juramento que:
-a) Es la legítima y única propietaria del inmueble
-b) No existen contratos de arrendamiento vigentes
-c) Los impuestos IUSI están cancelados hasta la presente fecha
-d) No existen deudas pendientes por servicios públicos
-e) Los linderos y medidas son los que constan en el Registro
-
-OCTAVA: ACEPTACIÓN. Los compradores aceptan la presente venta en los términos expresados.
-
-DOY FE: de todo lo expuesto, de haber tenido a la vista los documentos relacionados, y de que las firmas que calzo son auténticas. Leo lo escrito a los comparecientes quienes enterados de su contenido, objeto, validez y efectos legales, lo ratifican, aceptan y firman.`,
-  },
-];
-
-// Available workflows
-const workflows = [
-  {
-    id: 'contract-review',
-    name: 'Revisión de Contratos',
-    description: 'Análisis integral de términos, cláusulas y riesgos legales',
-  },
-  {
-    id: 'obligation-extraction',
-    name: 'Extracción de Obligaciones',
-    description: 'Identificación de todas las obligaciones de cada parte',
-  },
-  {
-    id: 'risk-assessment',
-    name: 'Evaluación de Riesgos',
-    description: 'Análisis de riesgos y cláusulas problemáticas',
-  },
-];
-
-type InputMode = 'demo' | 'upload' | 'paste';
-type AnalysisState = 'idle' | 'uploading' | 'processing' | 'analyzing' | 'complete' | 'error';
-
-export default function AnalysisPage() {
-  const [inputMode, setInputMode] = useState<InputMode>('demo');
-  const [selectedDemo, setSelectedDemo] = useState<string | null>(null);
-  const [uploadedContent, setUploadedContent] = useState('');
-  const [uploadedFileName, setUploadedFileName] = useState('');
-  const [pastedContent, setPastedContent] = useState('');
-  const [selectedWorkflow, setSelectedWorkflow] = useState(workflows[0].id);
-  const [analysisState, setAnalysisState] = useState<AnalysisState>('idle');
-  const [analysisResult, setAnalysisResult] = useState<string | null>(null);
-  const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [progress, setProgress] = useState(0);
-  const [startTime, setStartTime] = useState<number | null>(null);
-  const [processingTime, setProcessingTime] = useState<number | null>(null);
-
-  const MAX_INPUT_LENGTH = 100000;
-
-  const getActiveContent = (): { content: string; name: string } | null => {
-    if (inputMode === 'demo' && selectedDemo) {
-      const demo = demoContracts.find(d => d.id === selectedDemo);
-      return demo ? { content: demo.content, name: demo.title } : null;
-    }
-    if (inputMode === 'upload' && uploadedContent) {
-      return { content: uploadedContent, name: uploadedFileName };
-    }
-    if (inputMode === 'paste' && pastedContent.trim().length >= 50 && pastedContent.length <= MAX_INPUT_LENGTH) {
-      return { content: pastedContent, name: 'Documento pegado' };
-    }
-    return null;
-  };
-
-  const isPasteOverLimit = inputMode === 'paste' && pastedContent.length > MAX_INPUT_LENGTH;
-  const canAnalyze = getActiveContent() !== null && !isPasteOverLimit;
-
-  const handleAnalysis = async () => {
-    const activeContent = getActiveContent();
-    if (!activeContent) return;
-
-    setAnalysisState('analyzing');
-    setAnalysisError(null);
-    setAnalysisResult(null);
-    setProgress(0);
-    const startedAt = Date.now();
-    setStartTime(startedAt);
-    setProcessingTime(null);
-
-    // Simulate progress
-    const progressInterval = setInterval(() => {
-      setProgress(prev => Math.min(prev + Math.random() * 15, 90));
-    }, 500);
-
-    try {
-      const response = await fetch('/api/workflow', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          workflow: selectedWorkflow,
-          input: activeContent.content,
-        }),
-      });
-
-      clearInterval(progressInterval);
-
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'El servicio tardó demasiado o no está disponible. Por favor intente de nuevo en unos momentos.');
-      }
-
-      const data = await response.json();
-      setProgress(100);
-      setProcessingTime(Date.now() - startedAt);
-      
-      setTimeout(() => {
-        setAnalysisResult(data.result);
-        setAnalysisState('complete');
-      }, 300);
-    } catch (err: any) {
-      clearInterval(progressInterval);
-      setAnalysisError(err.message || 'Error al procesar el análisis. Por favor intente de nuevo.');
-      setAnalysisState('error');
-    }
-  };
-
-  const resetAnalysis = () => {
-    setAnalysisState('idle');
-    setAnalysisResult(null);
-    setAnalysisError(null);
-    setProgress(0);
-    setProcessingTime(null);
-  };
-
-  const handleFileSelect = (content: string, fileName: string) => {
-    setUploadedContent(content);
-    setUploadedFileName(fileName);
-  };
-
-  // If analysis is complete, show results
-  if (analysisState === 'complete' && analysisResult) {
-    const activeContent = getActiveContent();
-    const workflowInfo = workflows.find(w => w.id === selectedWorkflow);
-    
-    return (
-      <main className="min-h-screen bg-gray-50">
-        {/* Header */}
-        <header className="bg-white border-b border-gray-200">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
-              <Link href="/" className="flex items-center gap-2">
-                <LegOpLogo className="h-8 w-8" />
-                <span className="font-bold text-xl text-legop-900">LegOp</span>
-              </Link>
-              <Button variant="outline" size="sm" onClick={resetAnalysis}>
-                <ArrowLeft className="w-4 h-4 mr-2" />
-                Nuevo Análisis
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <AnalysisResult
-            result={analysisResult}
-            workflowName={workflowInfo?.name || 'Análisis'}
-            documentName={activeContent?.name}
-            processingTime={processingTime || undefined}
-          />
-        </div>
-      </main>
-    );
-  }
-
-  // If analysis is in progress, show loading
-  if (analysisState === 'analyzing') {
-    return (
-      <main className="min-h-screen bg-gray-50">
-        <header className="bg-white border-b border-gray-200">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center h-16">
-              <Link href="/" className="flex items-center gap-2">
-                <LegOpLogo className="h-8 w-8" />
-                <span className="font-bold text-xl text-legop-900">LegOp</span>
-              </Link>
-            </div>
-          </div>
-        </header>
-
-        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <AnalysisLoading stage="analyzing" progress={progress} />
-        </div>
-      </main>
-    );
-  }
-
+function StepTitle({ n, title, done, children }: { n: number; title: string; done?: boolean; children?: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link href="/" className="flex items-center gap-2">
-              <LegOpLogo className="h-8 w-8" />
-              <span className="font-bold text-xl text-legop-900">LegOp</span>
-            </Link>
-            <Link href="/" className="text-sm text-gray-500 hover:text-gray-700">
-              Volver al inicio
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Page Title */}
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">
-            Analizar Contrato
-          </h1>
-          <p className="text-gray-600">
-            Seleccione un contrato de demostración o suba su propio documento para análisis con IA
-          </p>
-        </div>
-
-        {/* Error Alert */}
-        {analysisState === 'error' && analysisError && (
-          <Alert variant="error" title="Error en el análisis" className="mb-6">
-            {analysisError}
-            <button
-              onClick={resetAnalysis}
-              className="text-red-700 font-medium underline ml-2"
-            >
-              Intentar de nuevo
-            </button>
-          </Alert>
-        )}
-
-        <div className="grid lg:grid-cols-3 gap-8">
-          {/* Left Column - Input Selection */}
-          <div className="lg:col-span-2 space-y-6">
-            {/* Input Mode Tabs */}
-            <Tabs
-              tabs={[
-                { id: 'demo', label: 'Demostración', icon: <Sparkles className="w-4 h-4" /> },
-                { id: 'upload', label: 'Subir Archivo', icon: <Upload className="w-4 h-4" /> },
-                { id: 'paste', label: 'Pegar Texto', icon: <ClipboardPaste className="w-4 h-4" /> },
-              ]}
-              activeTab={inputMode}
-              onChange={(id) => {
-                setInputMode(id as InputMode);
-                resetAnalysis();
-              }}
-            />
-
-            {/* Demo Contracts */}
-            {inputMode === 'demo' && (
-              <div className="space-y-4">
-                <p className="text-sm text-gray-600">
-                  Seleccione uno de estos contratos guatemaltecos de ejemplo para ver el análisis en acción:
-                </p>
-                <div className="grid gap-4">
-                  {demoContracts.map((contract) => {
-                    const Icon = contract.icon;
-                    const isSelected = selectedDemo === contract.id;
-                    return (
-                      <Card
-                        key={contract.id}
-                        hover
-                        className={`cursor-pointer transition-all ${
-                          isSelected ? 'ring-2 ring-legop-500 border-legop-500' : ''
-                        }`}
-                      >
-                        <button
-                          className="w-full p-5 text-left"
-                          onClick={() => setSelectedDemo(contract.id)}
-                        >
-                          <div className="flex items-start gap-4">
-                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
-                              isSelected ? 'bg-legop-100' : 'bg-gray-100'
-                            }`}>
-                              <Icon className={`w-6 h-6 ${isSelected ? 'text-legop-600' : 'text-gray-500'}`} />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-1">
-                                <h3 className="font-semibold text-gray-900">{contract.title}</h3>
-                                {isSelected && <Badge variant="info">Seleccionado</Badge>}
-                              </div>
-                              <p className="text-sm text-gray-600 mb-2">{contract.description}</p>
-                              <p className="text-xs text-gray-500">{contract.details}</p>
-                            </div>
-                            <ChevronRight className={`w-5 h-5 mt-1 ${isSelected ? 'text-legop-500' : 'text-gray-300'}`} />
-                          </div>
-                        </button>
-                      </Card>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            {/* File Upload */}
-            {inputMode === 'upload' && (
-              <FileUpload
-                onFileSelect={handleFileSelect}
-                maxSizeMB={5}
-              />
-            )}
-
-            {/* Text Paste */}
-            {inputMode === 'paste' && (
-              <TextPaste
-                value={pastedContent}
-                onChange={setPastedContent}
-                placeholder="Pegue el texto completo de su contrato aquí...
-
-Por ejemplo, copie y pegue el contenido de un PDF o documento Word que contenga el contrato que desea analizar."
-                maxLength={100000}
-              />
-            )}
-          </div>
-
-          {/* Right Column - Workflow Selection & Action */}
-          <div className="space-y-6">
-            {/* Workflow Selection */}
-            <Card>
-              <CardContent className="p-5">
-                <h3 className="font-semibold text-gray-900 mb-4">Tipo de Análisis</h3>
-                <div className="space-y-3">
-                  {workflows.map((workflow) => (
-                    <label
-                      key={workflow.id}
-                      className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-all ${
-                        selectedWorkflow === workflow.id
-                          ? 'border-legop-500 bg-legop-50'
-                          : 'border-gray-200 hover:border-gray-300'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="workflow"
-                        value={workflow.id}
-                        checked={selectedWorkflow === workflow.id}
-                        onChange={() => setSelectedWorkflow(workflow.id)}
-                        className="mt-1 h-4 w-4 text-legop-600 focus:ring-legop-500"
-                      />
-                      <div>
-                        <p className="font-medium text-gray-900 text-sm">{workflow.name}</p>
-                        <p className="text-xs text-gray-500 mt-0.5">{workflow.description}</p>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Analyze Button */}
-            <Button
-              variant="primary"
-              size="lg"
-              className="w-full"
-              disabled={!canAnalyze}
-              onClick={handleAnalysis}
-            >
-              <Zap className="w-5 h-5 mr-2" />
-              Analizar con IA
-            </Button>
-
-            {!canAnalyze && (
-              <p className={`text-xs text-center ${isPasteOverLimit ? 'text-red-600 font-medium' : 'text-gray-500'}`}>
-                {inputMode === 'demo' && 'Seleccione un contrato de demostración'}
-                {inputMode === 'upload' && 'Suba un archivo para continuar'}
-                {inputMode === 'paste' && isPasteOverLimit && 'El texto excede el límite de 100,000 caracteres'}
-                {inputMode === 'paste' && !isPasteOverLimit && 'Pegue al menos 50 caracteres de texto'}
-              </p>
-            )}
-
-            {/* Info Box */}
-            <div className="bg-legop-50 rounded-xl p-4 border border-legop-100">
-              <div className="flex gap-3">
-                <Sparkles className="w-5 h-5 text-legop-600 flex-shrink-0 mt-0.5" />
-                <div className="text-sm">
-                  <p className="font-medium text-legop-900 mb-1">Potenciado por IA</p>
-                  <p className="text-legop-700 text-xs">
-                    Análisis inteligente que identifica términos clave, riesgos potenciales y obligaciones contractuales.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <div className="flex items-start gap-3">
+      <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${done ? 'bg-brand-500 text-white' : 'bg-ink-900 text-white'}`}>{n}</span>
+      <div className="min-w-0">
+        <h2 className="text-lg font-semibold text-ink-900">{title}</h2>
+        {children && <p className="text-sm text-ink-500 mt-0.5">{children}</p>}
       </div>
-    </main>
+    </div>
   );
 }
 
-// LegOp Logo Component
-function LegOpLogo({ className = "h-10 w-10" }: { className?: string }) {
+export default function AnalyzePage() {
+  const { brand } = useBrand();
+  const [profile] = useProfile();
+
+  const [source, setSource] = useState<Source>('demo');
+  const [demoId, setDemoId] = useState<string | null>(null);
+  const [uploaded, setUploaded] = useState<Doc | null>(null);
+  const [pasted, setPasted] = useState('');
+
+  const [detection, setDetection] = useState<Detection | null>(null);
+  const [detecting, setDetecting] = useState(false);
+  const [docTypeId, setDocTypeId] = useState<string>('');
+  const [perspective, setPerspective] = useState<Perspective | null>(null);
+  const [workflow, setWorkflow] = useState<WorkflowId>('revision');
+
+  const [phase, setPhase] = useState<Phase>('setup');
+  const [result, setResult] = useState('');
+  const [seconds, setSeconds] = useState<number | undefined>();
+  const [error, setError] = useState<{ message: string; retryAfter?: number } | null>(null);
+  const [countdown, setCountdown] = useState(0);
+  const abortRef = useRef<AbortController | null>(null);
+
+  const doc: Doc | null = useMemo(() => {
+    if (source === 'demo') {
+      const d = DEMO_CONTRACTS.find(x => x.id === demoId);
+      return d ? { name: d.title, content: d.content } : null;
+    }
+    if (source === 'upload') return uploaded;
+    if (pasted.trim().length >= 50 && pasted.length <= MAX) return { name: 'Documento pegado', content: pasted };
+    return null;
+  }, [source, demoId, uploaded, pasted]);
+
+  // Identify the document type and parties whenever the document changes.
+  const docKey = doc ? `${doc.name}:${doc.content.length}:${doc.content.slice(0, 200)}` : '';
+  useEffect(() => {
+    setPerspective(null);
+    setError(null);
+    if (!doc) { setDetection(null); setDocTypeId(''); return; }
+    const demo = source === 'demo' ? DEMO_CONTRACTS.find(x => x.id === demoId) : undefined;
+    if (demo) {
+      setDetection({ docTypeId: demo.docType, confidence: 'alta', isLegalDocument: true, parties: demo.parties, source: 'local', title: demo.title });
+      setDocTypeId(demo.docType);
+      return;
+    }
+    let cancelled = false;
+    setDetecting(true);
+    const t = setTimeout(async () => {
+      try {
+        const res = await fetch('/api/detect', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ input: doc.content }) });
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (res.ok && data) {
+          setDetection(data);
+          setDocTypeId(data.confidence === 'baja' ? '' : data.docTypeId);
+        } else {
+          setDetection({ docTypeId: 'otro', confidence: 'baja', isLegalDocument: true, parties: [], source: 'local' });
+          setDocTypeId('');
+        }
+      } finally {
+        if (!cancelled) setDetecting(false);
+      }
+    }, source === 'paste' ? 700 : 0);
+    return () => { cancelled = true; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docKey]);
+
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [countdown]);
+
+  const docType = getDocType(docTypeId);
+  const seatCheck = docTypeId ? validatePerspective(docTypeId, perspective) : { ok: false as const, error: '' };
+  const seatLabel = docTypeId && perspective ? describePerspective(docTypeId, perspective) : '';
+  const canRun = !!doc && !!docType && seatCheck.ok && !detecting && countdown <= 0;
+  const suggestion = suggestedParty(docTypeId, profile.occupation);
+  const nameFor = (partyId: string) => detection?.parties.find(p => p.partyId === partyId)?.name || '';
+  const unmatched = (detection?.parties || []).filter(p => !p.partyId && p.name);
+
+  const missing = !doc ? 'Elija o cargue un documento.' : detecting ? 'Identificando el documento…' : !docType ? 'Indique qué tipo de documento es.' : !perspective ? 'Indique desde qué posición lo lee.' : !seatCheck.ok ? seatCheck.error : '';
+
+  async function run(p: Perspective | null = perspective) {
+    if (!doc || !docTypeId || !p) return;
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    setPerspective(p);
+    setPhase('analyzing');
+    setError(null);
+    window.scrollTo({ top: 0 });
+    const started = Date.now();
+    try {
+      const res = await fetch('/api/workflow', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ workflow, input: doc.content, docType: docTypeId, perspective: p, profile }),
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError({ message: data.error || 'El servicio no respondió a tiempo. Intente de nuevo en unos momentos.', retryAfter: data.retryAfter });
+        if (data.retryAfter) setCountdown(Math.min(Number(data.retryAfter) || 0, 120));
+        setPhase('setup');
+        return;
+      }
+      setResult(data.result);
+      setSeconds(Math.round((Date.now() - started) / 1000));
+      setPhase('result');
+    } catch (e: any) {
+      if (e?.name !== 'AbortError') setError({ message: 'No pudimos conectar con el servicio. Revise su conexión e intente de nuevo.' });
+      setPhase('setup');
+    }
+  }
+
+  function cancel() { abortRef.current?.abort(); setPhase('setup'); }
+
+  function changeSource(s: Source) { setSource(s); setError(null); }
+
+  // ---------- result ----------
+  if (phase === 'result' && doc && docType && perspective) {
+    const wf = WORKFLOWS.find(w => w.id === workflow)!;
+    const alternatives: Perspective[] = [
+      ...docType.parties.filter(p => !(perspective.mode === 'party' && perspective.partyId === p.id)).map(p => ({ mode: 'party' as const, partyId: p.id, partyName: nameFor(p.id) || undefined })),
+      ...(perspective.mode !== 'neutral' ? [{ mode: 'neutral' as const }] : []),
+    ];
+    return (
+      <main className="min-h-screen bg-paper">
+        <SiteHeader />
+        <div className="container-page py-6 sm:py-10 max-w-4xl">
+          <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
+            <button onClick={() => setPhase('setup')} className="inline-flex items-center gap-2 text-sm font-medium text-ink-700 hover:text-ink-900">
+              <ArrowLeft className="h-4 w-4" /> Volver a la configuración
+            </button>
+          </div>
+          <AnalysisReport result={result} meta={{ documentName: doc.name, workflowName: wf.name, seat: seatLabel, style: styleSummary(profile), preparedFor: profile.name || undefined, brandName: brand.name, seconds }} />
+          {alternatives.length > 0 && (
+            <Card className="no-print mt-6 p-5 sm:p-6">
+              <h2 className="font-semibold text-ink-900">El mismo documento, desde otra posición</h2>
+              <p className="mt-1 text-sm text-ink-500">Los riesgos cambian según quién firma. Vuelva a revisarlo como otra de las partes.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {alternatives.map(a => (
+                  <Button key={`${a.mode}-${a.partyId || ''}`} variant="outline" size="sm" onClick={() => run(a)}>
+                    <RefreshCw className="h-3.5 w-3.5" />{describePerspective(docTypeId, { ...a, partyName: undefined })}
+                  </Button>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+        <SiteFooter />
+      </main>
+    );
+  }
+
+  // ---------- analyzing ----------
+  if (phase === 'analyzing') {
+    return (
+      <main className="min-h-screen bg-paper">
+        <SiteHeader cta={false} />
+        <div className="container-page py-10 sm:py-16 max-w-2xl"><AnalysisLoading seat={seatLabel} onCancel={cancel} /></div>
+      </main>
+    );
+  }
+
+  // ---------- setup ----------
   return (
-    <svg className={className} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path
-        d="M8 40 Q8 10 26 10"
-        fill="none"
-        stroke="#2563EB"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <circle cx="29" cy="10" r="5" fill="#0F1E33" />
-    </svg>
+    <main className="min-h-screen bg-paper">
+      <SiteHeader cta={false} />
+      <div className="container-page py-8 sm:py-12">
+        <div className="max-w-3xl">
+          <p className="eyebrow">Revisión de contratos</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl font-semibold text-ink-900">Revise un documento desde su lado de la mesa.</h1>
+          <p className="mt-3 text-ink-600">Elija el documento, díganos quién es usted en él y le mostramos qué le expone, qué negociar y qué vigilar.</p>
+        </div>
+
+        {error && (
+          <Alert variant="error" title="No pudimos completar la revisión" className="mt-6 max-w-3xl"
+            action={<Button size="sm" variant="dark" disabled={!canRun} onClick={() => run()}>{countdown > 0 ? `Reintentar en ${countdown} s` : 'Reintentar'}</Button>}>
+            {error.message}
+          </Alert>
+        )}
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+          <div className="space-y-6 min-w-0">
+            {/* Step 1 */}
+            <Card className="p-5 sm:p-6">
+              <StepTitle n={1} title="El documento" done={!!doc}>Use un ejemplo, suba un archivo o pegue el texto.</StepTitle>
+              <div className="mt-5 grid grid-cols-3 gap-1 rounded-full bg-paper p-1" role="tablist">
+                {([['demo', 'Ejemplos'], ['upload', 'Subir archivo'], ['paste', 'Pegar texto']] as [Source, string][]).map(([id, label]) => (
+                  <button key={id} role="tab" aria-selected={source === id} onClick={() => changeSource(id)}
+                    className={`rounded-full px-2 py-2 text-sm font-medium transition-colors ${source === id ? 'bg-white text-ink-900 shadow-sm' : 'text-ink-500 hover:text-ink-900'}`}>{label}</button>
+                ))}
+              </div>
+              <div className="mt-5">
+                {source === 'demo' && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {DEMO_CONTRACTS.map(d => (
+                      <button key={d.id} onClick={() => setDemoId(d.id)} aria-pressed={demoId === d.id}
+                        className={`rounded-xl border p-4 text-left transition-colors ${demoId === d.id ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
+                        <span className="flex items-start gap-3">
+                          <FileText className={`mt-0.5 h-5 w-5 shrink-0 ${demoId === d.id ? 'text-brand-600' : 'text-ink-400'}`} />
+                          <span className="min-w-0">
+                            <span className="block font-semibold text-sm text-ink-900">{d.title}</span>
+                            <span className="block text-sm text-ink-500 mt-0.5">{d.description}</span>
+                            <span className="block text-xs text-ink-400 mt-1.5">{d.details}</span>
+                          </span>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {source === 'upload' && (
+                  <FileUpload maxSizeMB={5} onFileSelect={(content, name) => setUploaded(content ? { name, content } : null)} />
+                )}
+                {source === 'paste' && (
+                  <TextPaste value={pasted} onChange={setPasted} maxLength={MAX}
+                    placeholder="Pegue aquí el texto completo del contrato o documento." />
+                )}
+              </div>
+            </Card>
+
+            {/* Step 2 */}
+            <Card className={`p-5 sm:p-6 ${!doc ? 'opacity-60' : ''}`}>
+              <StepTitle n={2} title="Su posición" done={seatCheck.ok}>Los riesgos dependen de quién lee el documento.</StepTitle>
+              {!doc && <p className="mt-4 text-sm text-ink-500">Primero elija un documento.</p>}
+              {doc && detecting && <p className="mt-4 text-sm text-ink-600" role="status">Identificando el tipo de documento y sus partes…</p>}
+              {doc && !detecting && detection && (
+                <div className="mt-5 space-y-5">
+                  {!detection.isLegalDocument && (
+                    <Alert variant="warning" title="Esto no parece un contrato">Podemos revisarlo igual, pero confirme el tipo de documento y su posición.</Alert>
+                  )}
+                  <div>
+                    <label htmlFor="doctype" className="field-label">Tipo de documento</label>
+                    <select id="doctype" className="field-input" value={docTypeId} onChange={e => { setDocTypeId(e.target.value); setPerspective(null); }}>
+                      <option value="">Elija el tipo de documento…</option>
+                      {DOC_TYPES.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
+                    </select>
+                    <p className="mt-1.5 text-xs text-ink-500">
+                      {detection.confidence === 'baja' || detection.docTypeId === 'otro'
+                        ? 'No pudimos identificarlo con certeza. Elíjalo para ver las partes que corresponden.'
+                        : docTypeId === detection.docTypeId ? 'Identificado a partir del texto. Cámbielo si no es correcto.' : 'Elegido por usted.'}
+                    </p>
+                  </div>
+
+                  {docType && (
+                    <fieldset>
+                      <legend className="field-label">¿Quién es usted en este documento?</legend>
+                      <div className="grid gap-2.5 sm:grid-cols-2">
+                        {docType.parties.map(p => {
+                          const name = nameFor(p.id);
+                          const selected = perspective?.mode === 'party' && perspective.partyId === p.id;
+                          const absent = p.optional && !name && detection.parties.length > 0;
+                          return (
+                            <button key={p.id} type="button" role="radio" aria-checked={selected}
+                              onClick={() => setPerspective({ mode: 'party', partyId: p.id, partyName: name || undefined })}
+                              className={`rounded-xl border p-3.5 text-left transition-colors ${selected ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
+                              <span className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-semibold text-ink-900">{p.label}</span>
+                                {suggestion === p.id && <span className="rounded-full bg-ink-900 px-2 py-0.5 text-[11px] font-medium text-white">Según su perfil</span>}
+                              </span>
+                              <span className="block text-xs text-ink-500 mt-0.5">{name ? `En el documento: ${name}` : absent ? 'No aparece como parte; revisaremos su exposición indirecta' : p.hint}</span>
+                            </button>
+                          );
+                        })}
+                        {docType.parties.length === 0 && (
+                          <div className="sm:col-span-2">
+                            <label htmlFor="partyfree" className="text-sm text-ink-700">¿Cuál de las partes es usted?</label>
+                            {unmatched.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-2">
+                                {unmatched.map(u => (
+                                  <button key={u.name} type="button" onClick={() => setPerspective({ mode: 'party', customLabel: u.name, partyName: u.name })}
+                                    className={`rounded-full border px-3 py-1.5 text-sm ${perspective?.customLabel === u.name ? 'border-brand-500 bg-brand-50' : 'border-ink-200 bg-white'}`}>{u.name}</button>
+                                ))}
+                              </div>
+                            )}
+                            <input id="partyfree" className="field-input mt-2" placeholder="Por ejemplo: el socio que aporta capital"
+                              value={perspective?.mode === 'party' ? perspective.customLabel || '' : ''}
+                              onChange={e => setPerspective({ mode: 'party', customLabel: e.target.value })} />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="mt-4 border-t border-ink-100 pt-4 grid gap-2.5 sm:grid-cols-3">
+                        {[GENERIC_ROLES.advisor, GENERIC_ROLES.neutral, GENERIC_ROLES.other].map(g => {
+                          const mode = g.id === 'asesor' ? 'advisor' : g.id === 'neutral' ? 'neutral' : 'other';
+                          const selected = perspective?.mode === mode;
+                          return (
+                            <button key={g.id} type="button" role="radio" aria-checked={selected}
+                              onClick={() => setPerspective({ mode: mode as Perspective['mode'], partyId: undefined, customLabel: undefined })}
+                              className={`rounded-xl border p-3 text-left transition-colors ${selected ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
+                              <span className="block text-sm font-semibold text-ink-900">{g.label}</span>
+                              <span className="block text-xs text-ink-500 mt-0.5">{g.hint}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {perspective?.mode === 'advisor' && (
+                        <div className="mt-4">
+                          <label htmlFor="client" className="field-label">¿A quién asesora?</label>
+                          {docType.parties.length > 0 ? (
+                            <select id="client" className="field-input" value={perspective.partyId || ''}
+                              onChange={e => setPerspective({ mode: 'advisor', partyId: e.target.value || undefined, partyName: nameFor(e.target.value) || undefined })}>
+                              <option value="">Elija la parte que representa…</option>
+                              {docType.parties.map(p => <option key={p.id} value={p.id}>{p.label}{nameFor(p.id) ? ` — ${nameFor(p.id)}` : ''}</option>)}
+                            </select>
+                          ) : (
+                            <input id="client" className="field-input" placeholder="Nombre o papel de su cliente" value={perspective.customLabel || ''}
+                              onChange={e => setPerspective({ mode: 'advisor', customLabel: e.target.value })} />
+                          )}
+                        </div>
+                      )}
+                      {perspective?.mode === 'other' && (
+                        <div className="mt-4">
+                          <label htmlFor="other" className="field-label">Describa su posición</label>
+                          <input id="other" className="field-input" maxLength={120} placeholder="Por ejemplo: socio del arrendatario, comprador futuro del inmueble"
+                            value={perspective.customLabel || ''} onChange={e => setPerspective({ mode: 'other', customLabel: e.target.value })} />
+                        </div>
+                      )}
+                    </fieldset>
+                  )}
+                </div>
+              )}
+            </Card>
+          </div>
+
+          {/* Step 3 + action */}
+          <div className="space-y-6 lg:sticky lg:top-24">
+            <Card className="p-5 sm:p-6">
+              <StepTitle n={3} title="Tipo de revisión" done={!!doc && seatCheck.ok} />
+              <div className="mt-4 space-y-2.5" role="radiogroup" aria-label="Tipo de revisión">
+                {WORKFLOWS.map(w => (
+                  <button key={w.id} type="button" role="radio" aria-checked={workflow === w.id} onClick={() => setWorkflow(w.id)}
+                    className={`w-full rounded-xl border p-3.5 text-left transition-colors ${workflow === w.id ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-ink-100 bg-white hover:border-ink-300'}`}>
+                    <span className="block text-sm font-semibold text-ink-900">{w.name}</span>
+                    <span className="block text-xs text-ink-500 mt-0.5">{w.description}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="mt-5 rounded-xl bg-paper p-3.5 text-sm">
+                <div className="flex items-start gap-2.5">
+                  <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-ink-500" />
+                  {isProfileSet(profile) ? (
+                    <p className="text-ink-700">
+                      <span className="font-medium text-ink-900">{profile.name || profile.occupation || 'Su perfil'}</span>
+                      <span className="block text-xs text-ink-500 mt-0.5">{styleSummary(profile).join(' · ')}</span>
+                      <Link href="/perfil" className="text-xs font-medium text-brand-600 hover:underline">Editar perfil</Link>
+                    </p>
+                  ) : (
+                    <p className="text-ink-700">Sin perfil: usaremos un tono formal y lenguaje sencillo. <Link href="/perfil" className="font-medium text-brand-600 hover:underline">Configurar perfil</Link></p>
+                  )}
+                </div>
+              </div>
+
+              <Button size="lg" className="mt-5 w-full" disabled={!canRun} onClick={() => run()}>
+                {countdown > 0 ? `Disponible en ${countdown} s` : 'Revisar documento'}
+              </Button>
+              {missing && <p className="mt-2 text-center text-xs text-ink-500" aria-live="polite">{missing}</p>}
+              {!missing && seatLabel && <p className="mt-2 text-center text-xs text-ink-500">Se revisará como: <span className="font-medium text-ink-900">{seatLabel}</span></p>}
+            </Card>
+          </div>
+        </div>
+      </div>
+      <SiteFooter />
+    </main>
   );
 }

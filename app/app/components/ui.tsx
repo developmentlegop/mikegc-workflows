@@ -1,11 +1,10 @@
 'use client';
 
-import { ReactNode, ButtonHTMLAttributes, forwardRef } from 'react';
+import { ButtonHTMLAttributes, forwardRef, ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
-// Button Component
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
+  variant?: 'primary' | 'dark' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   loading?: boolean;
   children: ReactNode;
@@ -13,29 +12,17 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = 'primary', size = 'md', loading, children, disabled, className = '', ...props }, ref) => {
-    const baseStyles = 'inline-flex items-center justify-center font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed';
-    
+    const base = 'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:opacity-45 disabled:cursor-not-allowed';
     const variants = {
-      primary: 'bg-legop-500 text-white hover:bg-legop-600 focus:ring-legop-500 shadow-sm',
-      secondary: 'bg-legop-900 text-white hover:bg-legop-800 focus:ring-legop-900 shadow-sm',
-      outline: 'border-2 border-legop-500 text-legop-500 hover:bg-legop-50 focus:ring-legop-500',
-      ghost: 'text-legop-700 hover:bg-legop-50 focus:ring-legop-500',
+      primary: 'bg-brand-500 text-white hover:bg-brand-600',
+      dark: 'bg-ink-900 text-white hover:bg-ink-800',
+      outline: 'border border-ink-200 bg-white text-ink-900 hover:border-ink-400',
+      ghost: 'text-ink-700 hover:bg-paper',
     };
-    
-    const sizes = {
-      sm: 'px-4 py-2 text-sm rounded-lg',
-      md: 'px-6 py-3 text-base rounded-xl',
-      lg: 'px-8 py-4 text-lg rounded-xl',
-    };
-
+    const sizes = { sm: 'px-4 py-2 text-sm', md: 'px-5 py-2.5 text-sm', lg: 'px-7 py-3.5 text-base' };
     return (
-      <button
-        ref={ref}
-        disabled={disabled || loading}
-        className={`${baseStyles} ${variants[variant]} ${sizes[size]} ${className}`}
-        {...props}
-      >
-        {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+      <button ref={ref} disabled={disabled || loading} className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...props}>
+        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
         {children}
       </button>
     );
@@ -43,170 +30,40 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 );
 Button.displayName = 'Button';
 
-// Card Component
-interface CardProps {
-  children: ReactNode;
-  className?: string;
-  hover?: boolean;
+export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`rounded-2xl border border-ink-100 bg-white ${className}`}>{children}</div>;
 }
 
-export function Card({ children, className = '', hover = false }: CardProps) {
+export function Alert({ children, variant = 'info', title, action, className = '' }: {
+  children?: ReactNode; variant?: 'info' | 'warning' | 'error' | 'success'; title?: string; action?: ReactNode; className?: string;
+}) {
+  const v = {
+    info: 'bg-brand-50 border-brand-200 text-ink-900',
+    warning: 'bg-amber-50 border-amber-200 text-amber-900',
+    error: 'bg-red-50 border-red-200 text-red-900',
+    success: 'bg-emerald-50 border-emerald-200 text-emerald-900',
+  }[variant];
   return (
-    <div className={`bg-white rounded-2xl border border-gray-100 shadow-sm ${hover ? 'hover:shadow-md hover:border-legop-200 transition-all duration-200' : ''} ${className}`}>
-      {children}
+    <div role={variant === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3.5 ${v} ${className}`}>
+      {title && <p className="font-semibold text-sm">{title}</p>}
+      {children && <div className={`text-sm ${title ? 'mt-1' : ''} opacity-90`}>{children}</div>}
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }
 
-export function CardHeader({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`p-6 pb-4 ${className}`}>{children}</div>;
-}
-
-export function CardContent({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`px-6 pb-6 ${className}`}>{children}</div>;
-}
-
-// Badge Component
-interface BadgeProps {
-  children: ReactNode;
-  variant?: 'default' | 'success' | 'warning' | 'error' | 'info';
-  size?: 'sm' | 'md';
-}
-
-export function Badge({ children, variant = 'default', size = 'sm' }: BadgeProps) {
-  const variants = {
-    default: 'bg-gray-100 text-gray-700',
-    success: 'bg-green-50 text-green-700 border border-green-200',
-    warning: 'bg-amber-50 text-amber-700 border border-amber-200',
-    error: 'bg-red-50 text-red-700 border border-red-200',
-    info: 'bg-legop-50 text-legop-700 border border-legop-200',
-  };
-  
-  const sizes = {
-    sm: 'px-2 py-0.5 text-xs',
-    md: 'px-3 py-1 text-sm',
-  };
-
+export function Segmented<T extends string>({ value, options, onChange, name }: {
+  value: T; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void; name: string;
+}) {
   return (
-    <span className={`inline-flex items-center font-medium rounded-full ${variants[variant]} ${sizes[size]}`}>
-      {children}
-    </span>
-  );
-}
-
-// Progress Bar
-interface ProgressProps {
-  value: number;
-  max?: number;
-  label?: string;
-  showPercentage?: boolean;
-}
-
-export function Progress({ value, max = 100, label, showPercentage = true }: ProgressProps) {
-  const percentage = Math.min(100, Math.max(0, (value / max) * 100));
-  
-  return (
-    <div className="w-full">
-      {(label || showPercentage) && (
-        <div className="flex justify-between mb-2 text-sm">
-          {label && <span className="text-gray-600">{label}</span>}
-          {showPercentage && <span className="text-legop-600 font-medium">{Math.round(percentage)}%</span>}
-        </div>
-      )}
-      <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-        <div 
-          className="h-full bg-gradient-to-r from-legop-500 to-legop-400 rounded-full transition-all duration-500 ease-out"
-          style={{ width: `${percentage}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-// Skeleton Loader
-export function Skeleton({ className = '' }: { className?: string }) {
-  return (
-    <div className={`animate-pulse bg-gray-200 rounded ${className}`} />
-  );
-}
-
-// Alert Component
-interface AlertProps {
-  children: ReactNode;
-  variant?: 'info' | 'success' | 'warning' | 'error';
-  title?: string;
-  icon?: ReactNode;
-  className?: string;
-}
-
-export function Alert({ children, variant = 'info', title, icon, className = '' }: AlertProps) {
-  const variants = {
-    info: 'bg-legop-50 border-legop-200 text-legop-800',
-    success: 'bg-green-50 border-green-200 text-green-800',
-    warning: 'bg-amber-50 border-amber-200 text-amber-800',
-    error: 'bg-red-50 border-red-200 text-red-800',
-  };
-
-  return (
-    <div className={`rounded-xl border p-4 ${variants[variant]} ${className}`}>
-      <div className="flex gap-3">
-        {icon && <div className="flex-shrink-0 mt-0.5">{icon}</div>}
-        <div>
-          {title && <h4 className="font-semibold mb-1">{title}</h4>}
-          <div className="text-sm opacity-90">{children}</div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// Tabs Component
-interface TabsProps {
-  tabs: { id: string; label: string; icon?: ReactNode }[];
-  activeTab: string;
-  onChange: (id: string) => void;
-}
-
-export function Tabs({ tabs, activeTab, onChange }: TabsProps) {
-  return (
-    <div className="flex gap-1 p-1 bg-gray-100 rounded-xl">
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          onClick={() => onChange(tab.id)}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-lg font-medium text-sm transition-all duration-200 ${
-            activeTab === tab.id
-              ? 'bg-white text-legop-900 shadow-sm'
-              : 'text-gray-600 hover:text-gray-900'
-          }`}
-        >
-          {tab.icon}
-          {tab.label}
+    <div role="radiogroup" aria-label={name} className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      {options.map(o => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)}
+          className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${value === o.value ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-500' : 'border-ink-200 bg-white hover:border-ink-400'}`}>
+          <span className="block text-sm font-semibold text-ink-900">{o.label}</span>
+          {o.hint && <span className="block text-xs text-ink-500 mt-0.5">{o.hint}</span>}
         </button>
       ))}
-    </div>
-  );
-}
-
-// Empty State
-interface EmptyStateProps {
-  icon?: ReactNode;
-  title: string;
-  description: string;
-  action?: ReactNode;
-}
-
-export function EmptyState({ icon, title, description, action }: EmptyStateProps) {
-  return (
-    <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-      {icon && (
-        <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
-          {icon}
-        </div>
-      )}
-      <h3 className="text-lg font-semibold text-gray-900 mb-2">{title}</h3>
-      <p className="text-gray-500 max-w-sm mb-6">{description}</p>
-      {action}
     </div>
   );
 }
