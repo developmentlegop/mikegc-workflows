@@ -121,7 +121,7 @@ REGLAS DE BREVEDAD (obligatorias)
 - En "Qué negociar", una línea por punto, sin propuestas de redacción.
 - Si te acercas al límite de palabras, recorta: es preferible omitir un punto menor que pasarte.`;
 
-function sections(workflow: WorkflowId, mode: Perspective['mode'], you: (s: string, f: string) => string): string {
+function sections(workflow: WorkflowId, mode: Perspective['mode'], you: (s: string, f: string) => string, doubtful: string[] = []): string {
   const yourSide = mode === 'neutral' ? 'cada parte' : mode === 'advisor' ? 'su cliente' : you('usted', 'ti');
   if (mode === 'neutral') {
     if (workflow === 'obligaciones') {
@@ -174,7 +174,7 @@ Ordénalos de mayor a menor nivel.
 Lista priorizada. Para cada punto: qué pedir, por qué y una propuesta de redacción breve.
 ## Señales de alerta
 ## Lo que ${mode === 'advisor' ? 'favorece a su cliente' : you('le favorece', 'te favorece')}
-Solo cláusulas que probablemente se sostengan ante un juez. Las que lo favorecen pero son de validez dudosa (por ejemplo, cesión de lo creado fuera de la jornada y sin recursos del empleador, renuncias a derechos irrenunciables, penalidades desproporcionadas) van en la tabla de riesgos como "puede no sostenerse", no aquí.
+Solo cláusulas que probablemente se sostengan ante un juez. Las que lo favorecen pero son de validez dudosa (${doubtful.length ? `en este tipo de documento: ${doubtful.join('; ')}` : 'por ejemplo, renuncias a derechos irrenunciables o penalidades desproporcionadas'}) van en la tabla de riesgos como "puede no sostenerse", no aquí. Antes de cerrar esta sección, revisa cada punto contra esa lista y quita los que coincidan.
 ## Antes de firmar
 Pasos concretos y documentos que conviene pedir.${mode === 'advisor' ? '\n## Para explicar al cliente' : ''}`;
 }
@@ -203,7 +203,7 @@ Si el documento contiene alguna de estas, evalúala expresamente: ${docType.doub
 - Si perjudica al lector, dile que podría impugnarla o negociarla.`] : []),
     profileBlock(profile),
     styleBlock(profile),
-    sections(workflow, perspective.mode, you) + (profile.length === 'breve' ? BRIEF_RULES : ''),
+    sections(workflow, perspective.mode, you, docType?.doubtful) + (profile.length === 'breve' ? BRIEF_RULES : ''),
     FORMAT_RULES,
   ].join('\n\n');
 }

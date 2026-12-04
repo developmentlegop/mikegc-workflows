@@ -27,7 +27,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'arrendamiento',
     label: 'Arrendamiento (alquiler de inmueble)',
     keywords: ['arrendamiento', 'arrendatario', 'arrendante', 'arrendador', 'renta mensual', 'inquilino', 'alquiler'],
-    doubtful: ['reparaciones estructurales o mayores a cargo del inquilino', 'penalidades o recargos por mora desproporcionados', 'depósito cuya deducción decide solo una de las partes o un tercero vinculado a ella'],
+    doubtful: ['reparaciones estructurales o mayores, o todas las reparaciones, a cargo del inquilino', 'recargos por mora muy por encima del interés legal (por ejemplo, 5% mensual)', 'penalidad por terminación anticipada de varios meses de renta', 'depósito cuya deducción decide solo una de las partes o un tercero vinculado a ella'],
     parties: [
       { id: 'arrendatario', label: 'Arrendatario (inquilino)', hint: 'Usa el inmueble y paga la renta', aliases: ['arrendatario', 'inquilino'] },
       { id: 'arrendante', label: 'Arrendante (propietario)', hint: 'Es dueño del inmueble y cobra la renta', aliases: ['arrendante', 'arrendador', 'propietario'] },
