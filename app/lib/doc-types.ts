@@ -18,6 +18,8 @@ export interface DocType {
   /** Keywords used by the local detector, checked against the first part of the text. */
   keywords: string[];
   parties: Party[];
+  /** Clauses whose validity is often doubtful in this kind of document; the prompt asks to check them. */
+  doubtful?: string[];
 }
 
 export const DOC_TYPES: DocType[] = [
@@ -25,6 +27,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'arrendamiento',
     label: 'Arrendamiento (alquiler de inmueble)',
     keywords: ['arrendamiento', 'arrendatario', 'arrendante', 'arrendador', 'renta mensual', 'inquilino', 'alquiler'],
+    doubtful: ['reparaciones estructurales o mayores a cargo del inquilino', 'penalidades o recargos por mora desproporcionados', 'depósito cuya deducción decide solo una de las partes o un tercero vinculado a ella'],
     parties: [
       { id: 'arrendatario', label: 'Arrendatario (inquilino)', hint: 'Usa el inmueble y paga la renta', aliases: ['arrendatario', 'inquilino'] },
       { id: 'arrendante', label: 'Arrendante (propietario)', hint: 'Es dueño del inmueble y cobra la renta', aliases: ['arrendante', 'arrendador', 'propietario'] },
@@ -36,6 +39,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'servicios',
     label: 'Prestación de servicios',
     keywords: ['prestación de servicios', 'servicios profesionales', 'honorarios', 'prestador', 'consultoría'],
+    doubtful: ['limitaciones de responsabilidad muy bajas frente a errores profesionales'],
     parties: [
       { id: 'cliente', label: 'Cliente (contrata el servicio)', hint: 'Recibe el servicio y paga los honorarios', aliases: ['cliente', 'contratante'] },
       { id: 'prestador', label: 'Prestador del servicio', hint: 'Presta el servicio y cobra', aliases: ['prestador', 'proveedor', 'firma legal', 'consultor', 'contratista'] },
@@ -56,6 +60,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'confidencialidad',
     label: 'Confidencialidad (NDA)',
     keywords: ['confidencialidad', 'información confidencial', 'reveladora', 'receptora', 'no divulgación'],
+    doubtful: ['penalidad fija acumulable con daños y perjuicios'],
     parties: [
       { id: 'reveladora', label: 'Parte que revela la información', hint: 'Comparte información y quiere protegerla', aliases: ['reveladora', 'revelador', 'divulgante'] },
       { id: 'receptora', label: 'Parte que recibe la información', hint: 'Recibe información y debe protegerla', aliases: ['receptora', 'receptor'] },
@@ -65,6 +70,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'laboral',
     label: 'Contrato de trabajo',
     keywords: ['contrato individual de trabajo', 'código de trabajo', 'patrono', 'trabajador', 'empleador', 'salario', 'jornada'],
+    doubtful: ['cesión al empleador de lo que el trabajador crea fuera de la jornada y sin recursos del empleador', 'horas extra que se dan por pagadas dentro del salario', 'no competencia posterior al contrato amplia o sin compensación', 'descuentos de prestaciones o renuncias a derechos laborales irrenunciables', 'despido por causas subjetivas no previstas en el Código de Trabajo'],
     parties: [
       { id: 'trabajador', label: 'Trabajador(a)', hint: 'Presta el trabajo y recibe el salario', aliases: ['trabajador', 'trabajadora', 'empleado', 'colaborador'] },
       { id: 'empleador', label: 'Empleador (patrono)', hint: 'Contrata, dirige y paga', aliases: ['patrono', 'empleador', 'empresa', 'entidad empleadora'] },
@@ -74,6 +80,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'prestamo',
     label: 'Préstamo o mutuo',
     keywords: ['mutuo', 'préstamo', 'mutuante', 'mutuario', 'intereses', 'deudor', 'acreedor'],
+    doubtful: ['intereses o recargos moratorios que pueden considerarse usurarios', 'saldo que fija unilateralmente el acreedor sin rendir cuentas', 'vencimiento anticipado a juicio subjetivo del acreedor', 'cobro de intereses no devengados por pago anticipado'],
     parties: [
       { id: 'deudor', label: 'Deudor (recibe el dinero)', hint: 'Recibe el préstamo y debe devolverlo', aliases: ['deudor', 'mutuario', 'prestatario'] },
       { id: 'acreedor', label: 'Acreedor (presta el dinero)', hint: 'Presta el dinero y cobra intereses', aliases: ['acreedor', 'mutuante', 'prestamista'] },
