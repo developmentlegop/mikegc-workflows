@@ -12,6 +12,15 @@ function activeTenant() {
   return tenantForHost(headers().get('host')) || getTenant(cookies().get(ORG_COOKIE)?.value);
 }
 
+/** Absolute origin of this request (behind Railway's proxy), so og:image is not resolved against localhost. */
+function requestOrigin(): URL | undefined {
+  const h = headers();
+  const host = (h.get('x-forwarded-host') || h.get('host') || '').split(',')[0].trim();
+  if (!host || /^(localhost|127\.|0\.0\.0\.0)/.test(host)) return undefined;
+  const proto = (h.get('x-forwarded-proto') || 'https').split(',')[0].trim();
+  try { return new URL(`${proto === 'http' ? 'http' : 'https'}://${host}`); } catch { return undefined; }
+}
+
 export function generateMetadata(): Metadata {
   const t = activeTenant();
   const isDefault = t.slug === 'haus';
@@ -20,6 +29,7 @@ export function generateMetadata(): Metadata {
     ? 'HAUS revisa tu contrato desde tu lado de la mesa: la cláusula, la regla detrás de cada punto y lo que tu abogado debe decidir.'
     : `Revisión preliminar de contratos de ${t.name}, desde el lado de quien firma.`;
   return {
+    metadataBase: requestOrigin(),
     title,
     description,
     icons: t.logoUrl ? { icon: t.logoUrl } : { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
