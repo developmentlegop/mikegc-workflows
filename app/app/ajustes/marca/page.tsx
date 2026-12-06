@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { SiteFooter, SiteHeader } from '../../components/site-chrome';
 import { BrandLogo, HausWordmark, useBrand } from '../../components/brand';
+import { House, RoomView } from '../../components/house';
 import { Alert, Button, StepHead } from '../../components/ui';
 import { Brand, TENANTS, brandCssVars, sanitizeBrand } from '../../../lib/brand';
 
@@ -15,48 +16,43 @@ function ColorField({ id, label, value, onChange, hint }: { id: string; label: s
     <div>
       <label htmlFor={id} className="field-label">{label}</label>
       <div className="flex items-center gap-2">
-        <input type="color" aria-label={`${label}: selector`} value={value} onChange={e => onChange(e.target.value.toUpperCase())} className="h-12 w-12 shrink-0 cursor-pointer border-[1.5px] border-ink-900 bg-white p-1" />
+        <input type="color" aria-label={`${label}: selector`} value={value} onChange={e => onChange(e.target.value.toUpperCase())} className="h-12 w-12 shrink-0 cursor-pointer rounded-xl border border-edge bg-night-2 p-1" />
         <input id={id} className="field-input font-mono" value={text} maxLength={7}
           onChange={e => { setText(e.target.value); if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) onChange(e.target.value.toUpperCase()); }} />
       </div>
-      <p className="mt-1 text-[.82rem] text-muted">{hint}</p>
+      <p className="mt-1 text-[.82rem] text-mute">{hint}</p>
     </div>
   );
 }
 
 function Preview({ b }: { b: Brand }) {
-  // Renders with the draft colours, whatever brand is saved.
-  const on = `rgb(${brandCssVars(b)['--on-brand']})`;
+  // The preview carries the draft's own CSS variables, so everything inside renders with the draft colours.
+  const vars = brandCssVars(b) as React.CSSProperties;
   const isHaus = !b.logoUrl && b.name === 'HAUS';
+  const rooms: RoomView[] = [
+    { id: 'a', name: 'Renta', sub: '', lamp: 'high', count: 2 }, { id: 'b', name: 'Salida', sub: '', lamp: 'high', count: 1 }, { id: 'c', name: 'Obras', sub: '', lamp: 'mid', count: 2 },
+    { id: 'd', name: 'Fianza', sub: '', lamp: 'high', count: 1 }, { id: 'e', name: 'Daños', sub: '', lamp: 'off' }, { id: 'f', name: 'Reglas', sub: '', lamp: 'done' },
+  ];
   return (
-    <div className="overflow-hidden border border-line bg-linen" aria-label="Vista previa de la marca">
-      <div className="flex items-center justify-between gap-3 px-4 py-3">
+    <div className="overflow-hidden rounded-2xl border border-edge bg-night" style={vars} aria-label="Vista previa de la marca">
+      <div className="flex items-center justify-between gap-3 border-b border-edge px-4 py-3">
         <span className="flex min-w-0 items-center gap-2">
           {isHaus ? <HausWordmark className="h-5 w-auto" /> : b.logoUrl
             // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={b.logoUrl} alt="" className="h-7 w-auto max-w-[110px] object-contain" />
+            ? <span className="inline-flex rounded-md bg-cream px-1.5 py-0.5"><img src={b.logoUrl} alt="" className="h-6 w-auto max-w-[100px] object-contain" /></span>
             : null}
-          {!isHaus && (b.showNameWithLogo || !b.logoUrl) && <span className="truncate text-[.95rem] font-bold" style={{ color: b.dark }}>{b.name}</span>}
+          {!isHaus && (b.showNameWithLogo || !b.logoUrl) && <span className="truncate text-[.95rem] font-bold text-cream">{b.name}</span>}
         </span>
-        <span className="shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-[.72rem] font-semibold" style={{ background: b.primary, color: on }}>Revisar</span>
+        {b.website && <span className="truncate t-ref text-mute">← {b.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}</span>}
       </div>
-      <div className="grid grid-cols-[1.1fr_1fr] items-end gap-3 px-4 pb-5 pt-3">
-        <p className="text-[1.1rem] font-semibold leading-[1.1]" style={{ color: b.dark }}>Lee cada contrato desde tu lado de la mesa.</p>
-        <svg viewBox="0 0 120 92" className="h-auto w-full" aria-hidden="true">
-          <path d="M60 0 L120 30 H106 L60 8 L14 30 H0 Z" fill={b.primary} />
-          <rect x="0" y="30" width="120" height="62" fill={b.dark} />
-          {[0, 1, 2, 3, 4, 5].map(i => <rect key={i} x={1 + (i % 3) * 40} y={i < 3 ? 31 : 61} width="38" height="29" fill={i === 5 ? '#A8CBE3' : '#EDE7DA'} />)}
-        </svg>
-      </div>
-      <div className="px-4 py-4" style={{ background: b.dark }}>
-        <p className="text-[.8rem] font-semibold" style={{ color: '#EDE7DA' }}>Así trabaja {b.name || 'tu organización'}</p>
-        <div className="mt-2 grid grid-cols-3 gap-2">
-          {['Traes el contrato', 'Dices tu lado', 'Tu abogado decide'].map((t, i) => (
-            <span key={t} className="border-t-2 pt-1.5 text-[.68rem] leading-tight" style={{ borderColor: i === 2 ? b.primary : b.accent, color: '#D9CFC0' }}>{t}</span>
-          ))}
+      <div className="flex flex-col gap-4 px-4 pb-4 pt-4">
+        <div className="flex items-end justify-between gap-3">
+          <p className="disp text-[1.3rem] text-cream">Cuatro luces rojas.<span className="block text-glow">Negócialo.</span></p>
+          <span className="btn btn-sm !min-h-[34px] shrink-0 !px-3 !text-[.78rem]">Exportar</span>
         </div>
+        <House rooms={rooms} size="sm" label="Casa de ejemplo" decorative />
       </div>
-      <div className="px-4 py-3 text-[.72rem] text-muted">{b.footerNote || b.tagline}</div>
+      <div className="border-t border-edge px-4 py-2.5 text-[.72rem] text-mute">{b.footerNote || b.tagline}</div>
     </div>
   );
 }
@@ -95,22 +91,22 @@ export default function BrandSettingsPage() {
     <>
       <SiteHeader />
       <main id="contenido" className="pb-24">
-        <section className="container-page grid items-end gap-6 pb-10 pt-6 sm:pt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
-          <h1 className="h1-page max-w-[16ch]">Ofrece las revisiones con la marca de tu despacho.</h1>
-          <p className="lead lg:pb-2">Nombre, logo, colores y datos de contacto. Los cambios se aplican de inmediato en este navegador, para presentar una demostración con la marca de un cliente.</p>
+        <section className="wrap grid items-end gap-6 pb-10 pt-6 sm:pt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
+          <h1 className="t-h1 max-w-[16ch] text-cream">Ofrece las revisiones con la marca de tu despacho.</h1>
+          <p className="t-body max-w-[52ch] text-cream-soft lg:pb-2">Nombre, logo, colores y datos de contacto. Los cambios se aplican de inmediato en este navegador, para presentar una demostración con la marca de un cliente.</p>
         </section>
 
         {hasOverride && (
-          <div className="container-page mb-8">
+          <div className="wrap mb-8">
             <Alert variant="info" className="max-w-3xl" title={`Estás viendo la marca "${brand.name}" guardada en este navegador`}
-              action={<Button size="sm" variant="outline" onClick={restore}>Volver a {tenant.name}</Button>} />
+              action={<Button size="sm" variant="ghost" onClick={restore}>Volver a {tenant.name}</Button>} />
           </div>
         )}
 
-        <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10">
+        <div className="wrap grid gap-8 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-10">
           <div className="flex min-w-0 flex-col gap-12">
             <section className="flex flex-col gap-5" aria-label="Identidad">
-              <StepHead n={1} title="Identidad" color="mint" />
+              <StepHead n={1} title="Identidad" />
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="bname" className="field-label">Nombre de la organización</label>
@@ -119,33 +115,33 @@ export default function BrandSettingsPage() {
                 <div>
                   <p className="field-label">Logo</p>
                   <div className="flex items-center gap-3">
-                    <label className="btn btn-outline btn-sm cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2">
+                    <label className="btn-ghost cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-glow">
                       Subir logo
                       <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" className="sr-only" onChange={e => onLogo(e.target.files?.[0])} />
                     </label>
                     {draft.logoUrl && <button className="text-link text-[.9rem]" onClick={() => set('logoUrl', '')}>Quitar</button>}
                   </div>
-                  <p className="mt-1.5 text-[.82rem] text-muted">PNG, JPG, SVG o WEBP, hasta 250 KB. El logo reemplaza al de {tenant.name}.</p>
+                  <p className="mt-1.5 text-[.82rem] text-mute">PNG, JPG, SVG o WEBP, hasta 250 KB. El logo reemplaza al de {tenant.name}.</p>
                 </div>
               </div>
-              <label className="flex items-center gap-3 text-[.95rem] text-ink-900">
-                <input type="checkbox" className="h-[18px] w-[18px] accent-[rgb(var(--ink-900))]" checked={draft.showNameWithLogo} onChange={e => set('showNameWithLogo', e.target.checked)} />
+              <label className="flex items-center gap-3 text-[.95rem] text-cream">
+                <input type="checkbox" className="h-[18px] w-[18px]" checked={draft.showNameWithLogo} onChange={e => set('showNameWithLogo', e.target.checked)} />
                 Mostrar el nombre junto al logo
               </label>
               {error && <Alert variant="error">{error}</Alert>}
             </section>
 
             <section className="flex flex-col gap-5" aria-label="Colores">
-              <StepHead n={2} title="Colores" color="clay">El texto de los botones se ajusta solo para que siempre se lea bien.</StepHead>
+              <StepHead n={2} title="Colores">El texto de los botones se ajusta solo para que siempre se lea bien.</StepHead>
               <div className="grid gap-5 sm:grid-cols-3">
-                <ColorField id="primary" label="Principal" value={draft.primary} onChange={v => set('primary', v)} hint="Botones y enlaces" />
-                <ColorField id="dark" label="Oscuro" value={draft.dark} onChange={v => set('dark', v)} hint="Texto, casa y fondos oscuros" />
+                <ColorField id="primary" label="Principal" value={draft.primary} onChange={v => set('primary', v)} hint="Tejado, botones y enlaces" />
+                <ColorField id="dark" label="Oscuro" value={draft.dark} onChange={v => set('dark', v)} hint="Tiñe la noche de la casa" />
                 <ColorField id="accent" label="Acento" value={draft.accent} onChange={v => set('accent', v)} hint="Detalles sobre fondo oscuro" />
               </div>
             </section>
 
             <section className="flex flex-col gap-5" aria-label="Contacto y pie de página">
-              <StepHead n={3} title="Contacto y pie de página" color="sky" />
+              <StepHead n={3} title="Contacto y pie de página" />
               <div className="grid gap-5 sm:grid-cols-2">
                 <div><label htmlFor="email" className="field-label">Correo de contacto</label><input id="email" type="email" className="field-input" value={draft.contactEmail} onChange={e => set('contactEmail', e.target.value)} /></div>
                 <div><label htmlFor="phone" className="field-label">Teléfono</label><input id="phone" className="field-input" value={draft.contactPhone} onChange={e => set('contactPhone', e.target.value)} /></div>
@@ -156,25 +152,25 @@ export default function BrandSettingsPage() {
             </section>
 
             <section className="flex flex-col gap-4" aria-label="Organizaciones configuradas">
-              <StepHead n={4} title="Organizaciones configuradas" color="signal">Cada organización puede tener su propio enlace o dominio. Abre un enlace para verla con su marca.</StepHead>
-              <ul className="panel divide-y divide-rule px-5">
+              <StepHead n={4} title="Organizaciones configuradas">Cada organización puede tener su propio enlace o dominio. Abre un enlace para verla con su marca.</StepHead>
+              <ul className="card divide-y divide-edge px-5">
                 {TENANTS.map(t => (
                   <li key={t.slug} className="flex items-center justify-between gap-3 py-3">
                     <BrandLogo brand={t} size="sm" />
-                    {tenant.slug === t.slug ? <span className="pill pill-ok">Activa</span> : <a href={`/?org=${t.slug}`} className="text-link shrink-0 text-[.95rem]">Abrir <span aria-hidden="true">→</span></a>}
+                    {tenant.slug === t.slug ? <span className="inline-flex items-center gap-1.5 text-[.85rem] font-semibold text-lamp-favor"><span className="lamp-dot favor" aria-hidden="true" />Activa</span> : <a href={`/?org=${t.slug}`} className="text-link shrink-0 text-[.95rem]">Abrir <span aria-hidden="true">→</span></a>}
                   </li>
                 ))}
               </ul>
               <div className="flex flex-wrap items-center gap-3">
-                <Button variant="outline" size="sm" onClick={exportJson}>{copied ? 'Copiado' : 'Copiar configuración (JSON)'}</Button>
-                <p className="text-[.82rem] text-muted">Para publicarla con su propio enlace, envía esta configuración y el logo a tu administrador.</p>
+                <Button variant="ghost" size="sm" onClick={exportJson}>{copied ? 'Copiado' : 'Copiar configuración (JSON)'}</Button>
+                <p className="text-[.82rem] text-mute">Para publicarla con su propio enlace, envía esta configuración y el logo a tu administrador.</p>
               </div>
             </section>
           </div>
 
           <aside className="lg:sticky lg:top-6" aria-label="Vista previa">
-            <div className="panel">
-              <div className="panel-head"><span className="font-semibold text-ink-900">Vista previa</span><span className="text-muted">Inicio</span></div>
+            <div className="card">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-edge px-5 py-3.5 text-sm"><span className="font-semibold text-cream">Vista previa</span><span className="text-mute">Inicio</span></div>
               <div className="p-5"><Preview b={draft} /></div>
               <div className="flex flex-wrap items-center gap-3 px-5 pb-5">
                 <Button onClick={save}>{saved ? 'Aplicada' : 'Aplicar marca'}</Button>

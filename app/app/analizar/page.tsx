@@ -3,17 +3,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { SiteFooter, SiteHeader } from '../components/site-chrome';
-import { Alert, Button, StepHead } from '../components/ui';
-import { CoverArt } from '../components/house';
-import { FileUpload, TextPaste } from '../components/file-upload';
-import { AnalysisLoading, AnalysisReport, SeatOption } from '../components/analysis-result';
-import { Working } from '../components/ui';
-import { useBrand } from '../components/brand';
+import { Alert, Button, Working } from '../components/ui';
+import { Lamp, MiniHouse, Roof } from '../components/house';
+import { DocGlyph, FileUpload, TextPaste } from '../components/file-upload';
+import { CasaWait } from '../components/casa-wait';
+import { CasaResult, SeatOption } from '../components/casa-result';
+import { CounselMark, useBrand } from '../components/brand';
 import { useProfile } from '../components/use-profile';
 import { DEMO_CONTRACTS } from '../../lib/demo-contracts';
 import { DOC_TYPES, Detection, GENERIC_ROLES, Perspective, describePerspective, getDocType, suggestedParty, validatePerspective } from '../../lib/doc-types';
 import { WORKFLOWS, WorkflowId } from '../../lib/prompts';
-import { isProfileSet, styleSummary } from '../../lib/profile';
+import { PROFILE_PRESETS, Profile, isProfileSet, saveProfile, styleSummary } from '../../lib/profile';
+import { clauseRooms } from '../../lib/casa';
+import { ROOM_IDS } from '../../lib/rooms';
 
 type Source = 'demo' | 'upload' | 'paste';
 type Phase = 'setup' | 'analyzing' | 'result';
@@ -22,20 +24,21 @@ const FIRST_RUN_KEY = 'haus.firstrun.v1';
 
 interface Doc { name: string; content: string; }
 
-/** Each example is a cover, coloured by the room of the company it belongs to. */
-const DEMO_COVERS: Record<string, { room: string; cover: string; art: 'arch' | 'people' | 'bars' | 'door' | 'stack' }> = {
-  arrendamiento: { room: 'Finanzas', cover: 'bg-clay', art: 'arch' },
-  servicios: { room: 'Ventas', cover: 'bg-sky', art: 'stack' },
-  compraventa: { room: 'Compras', cover: 'bg-mint', art: 'door' },
-  confidencialidad: { room: 'Tecnología', cover: 'bg-clay-soft', art: 'bars' },
-  laboral: { room: 'Personas', cover: 'bg-linen', art: 'people' },
+/** Each example is a small house; its windows hint at what is inside. */
+const STREET: Record<string, Lamp[]> = {
+  arrendamiento: ['high', 'mid', 'high', 'mid', 'off', 'low'],
+  servicios: ['mid', 'off', 'high', 'off', 'low', 'off'],
+  compraventa: ['low', 'off', 'mid', 'high', 'off', 'off'],
+  confidencialidad: ['off', 'mid', 'off', 'off', 'high', 'low'],
+  laboral: ['mid', 'high', 'mid', 'off', 'high', 'off'],
 };
+const WF_SHORT: Record<WorkflowId, string> = { revision: 'Integral', obligaciones: 'Plazos', riesgos: 'Riesgos' };
 
 export default function AnalyzePage() {
   const { brand } = useBrand();
   const [profile] = useProfile();
 
-  const [source, setSource] = useState<Source>('demo');
+  const [source, setSource] = useState<Source>('upload');
   const [demoId, setDemoId] = useState<string | null>(null);
   const [uploaded, setUploaded] = useState<Doc | null>(null);
   const [pasted, setPasted] = useState('');
@@ -56,7 +59,7 @@ export default function AnalyzePage() {
   const autoRef = useRef<{ partyId: string; auto: boolean } | null>(null);
   const [firstRun, setFirstRun] = useState(false);
 
-  // First visit: a three-step strip. Links from the home page can preload an example (?ejemplo=), a seat (&lado=) and start it (&auto=1).
+  // First visit: a three-step strip. Links can preload an example (?ejemplo=), a seat (&lado=) and start it (&auto=1).
   useEffect(() => {
     try { setFirstRun(!localStorage.getItem(FIRST_RUN_KEY)); } catch { /* private mode */ }
     const q = new URLSearchParams(window.location.search);
@@ -68,7 +71,6 @@ export default function AnalyzePage() {
     if (f === 'texto') setSource('paste');
     const lado = q.get('lado');
     if (demo && lado) autoRef.current = { partyId: lado, auto: q.get('auto') === '1' };
-    if (demo && q.get('auto') !== '1') setTimeout(() => document.getElementById('paso-2')?.scrollIntoView({ block: 'start' }), 250);
   }, []);
   const dismissFirstRun = () => { setFirstRun(false); try { localStorage.setItem(FIRST_RUN_KEY, '1'); } catch { /* ignore */ } };
 
@@ -143,6 +145,9 @@ export default function AnalyzePage() {
   const suggestion = suggestedParty(docTypeId, profile.occupation);
   const nameFor = (partyId: string) => detection?.parties.find(p => p.partyId === partyId)?.name || '';
   const unmatched = (detection?.parties || []).filter(p => !p.partyId && p.name);
+  const placed = useMemo(() => (doc ? clauseRooms(doc.content) : null), [doc]);
+  const clauseCount = placed ? ROOM_IDS.reduce((s, r) => s + placed[r].length, 0) : 0;
+  const roomCount = placed ? ROOM_IDS.filter(r => placed[r].length).length : 0;
 
   const missing = !doc ? 'Elige o sube un documento.' : detecting ? 'Identificando el documento…' : !docType ? 'Indica qué tipo de documento es.' : !perspective ? 'Indica desde qué posición lo lees.' : !seatCheck.ok ? seatCheck.error : '';
 
@@ -173,6 +178,7 @@ export default function AnalyzePage() {
       setResult(data.result);
       setSeconds(Math.round((Date.now() - started) / 1000));
       setPhase('result');
+      window.scrollTo({ top: 0 });
       dismissFirstRun();
     } catch (e: any) {
       if (e?.name !== 'AbortError') setError({ message: 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.' });
@@ -181,12 +187,11 @@ export default function AnalyzePage() {
   }
 
   function cancel() { abortRef.current?.abort(); setPhase('setup'); }
-
-  function changeSource(s: Source) { setSource(s); setError(null); }
+  function clearDoc() { setDemoId(null); setUploaded(null); setPasted(''); setSource('upload'); }
+  const workflowName = WORKFLOWS.find(w => w.id === workflow)!.name;
 
   // ---------- result ----------
   if (phase === 'result' && doc && docType && perspective) {
-    const wf = WORKFLOWS.find(w => w.id === workflow)!;
     const alternatives: Perspective[] = [
       ...docType.parties.filter(p => !(perspective.mode === 'party' && perspective.partyId === p.id)).map(p => ({ mode: 'party' as const, partyId: p.id, partyName: nameFor(p.id) || undefined })),
       ...(perspective.mode !== 'neutral' ? [{ mode: 'neutral' as const }] : []),
@@ -199,199 +204,213 @@ export default function AnalyzePage() {
     return (
       <>
         <SiteHeader />
-        <main id="contenido" className="pb-28 lg:pb-20">
-          <div className="container-page max-w-[1240px] pt-4 sm:pt-6">
-            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-              <button onClick={() => setPhase('setup')} className="text-link t-small"><span aria-hidden="true">← </span>Cambiar documento o posición</button>
-              <span className="t-small hidden text-muted sm:inline">{wf.name}</span>
-            </div>
-            <AnalysisReport result={result} seats={seats}
-              meta={{ documentName: doc.name, workflowName: wf.name, workflowId: workflow, docTypeLabel: docType.label, seat: seatLabel, style: styleSummary(profile), preparedFor: profile.name || undefined, brandName: brand.name, seconds, documentText: doc.content }} />
-          </div>
+        <main id="contenido" className="wrap pt-2 sm:pt-4">
+          <CasaResult result={result} seats={seats} onChangeSetup={() => setPhase('setup')}
+            meta={{ documentName: doc.name, workflowName, workflowId: workflow, docTypeId, docTypeLabel: docType.label, seat: seatLabel, style: styleSummary(profile), preparedFor: profile.name || undefined, brandName: brand.name, seconds, documentText: doc.content }} />
         </main>
         <SiteFooter />
       </>
     );
   }
 
-  // ---------- analyzing ----------
+  // ---------- reading ----------
   if (phase === 'analyzing') {
     return (
       <>
-        <SiteHeader cta={false} />
-        <main id="contenido" className="container-page max-w-[1240px] pb-24 pt-4 sm:pt-6">
-          <div className="mb-6 h-[1.5rem]" aria-hidden="true" />
-          <AnalysisLoading seat={seatLabel} onCancel={cancel} text={doc?.content || ''} documentName={doc?.name || ''} brandName={brand.name}
-            workflowLabel={workflow === 'obligaciones' ? 'Obligaciones y plazos' : workflow === 'riesgos' ? 'Evaluación de riesgos' : 'Revisión de contrato'} />
+        <SiteHeader />
+        <main id="contenido" className="wrap pb-24 pt-6 sm:pt-12">
+          <CasaWait seat={seatLabel} onCancel={cancel} text={doc?.content || ''} documentName={doc?.name || ''} docTypeId={docTypeId} workflowLabel={workflowName} />
         </main>
       </>
     );
   }
 
-  // ---------- setup ----------
-  const choiceHint = 'mt-1 block t-micro text-muted';
+  // ---------- the entrance ----------
+  const runLabel = countdown > 0 ? `Disponible en ${countdown} s` : 'Revisar documento';
   const pickDemo = (id: string) => {
-    setDemoId(id);
-    // Bring the next decision into view, unless it is already on screen.
+    setSource('demo'); setDemoId(id);
     requestAnimationFrame(() => {
       const el = document.getElementById('paso-2');
       if (!el) return;
       const r = el.getBoundingClientRect();
-      if (r.top > window.innerHeight * 0.7) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+      if (r.top > window.innerHeight * 0.75) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
     });
   };
-  const runLabel = countdown > 0 ? `Disponible en ${countdown} s` : 'Revisar documento';
+  const applyPreset = (p: Partial<Profile>) => saveProfile({ ...profile, ...p });
+
   return (
     <>
-      <SiteHeader cta={false} />
-      <main id="contenido" className="pb-40 lg:pb-24">
-        <section className="container-page flex flex-col gap-3 pb-8 pt-6 sm:pt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-14">
-          <h1 className="t-h1 max-w-[18ch] text-ink-900">Revisa un contrato desde tu lado de la mesa.</h1>
-          <p className="t-small max-w-[46ch] text-body sm:t-body lg:pb-1">Tres pasos: el documento, tu posición y el tipo de revisión. {brand.name} te devuelve cada punto con su cláusula, la regla y una propuesta.</p>
-        </section>
-
-        {firstRun && (
-          <div className="container-page mb-8">
-            <div className="flex flex-col gap-4 border border-line bg-paper px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-              <ol className="t-small flex flex-col gap-1.5 text-ink-900 sm:flex-row sm:gap-6">
-                {['Elige un ejemplo o trae el tuyo', 'Di de qué lado estás', 'Lee los puntos y decide'].map((t, i) => (
-                  <li key={t} className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center bg-ink-900 t-micro font-semibold text-linen">{i + 1}</span>{t}</li>
-                ))}
-              </ol>
-              <button type="button" onClick={dismissFirstRun} className="text-link t-small self-start sm:self-auto">Entendido</button>
+      <SiteHeader />
+      <main id="contenido" className="wrap pb-44 pt-4 sm:pt-8 lg:pb-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14 xl:gap-20">
+          {/* Left: the door and the street */}
+          <div className="flex min-w-0 flex-col gap-8">
+            <div>
+              <h1 className="t-hero text-cream">Trae el contrato.<span className="block text-glow">Encendemos la casa.</span></h1>
+              <p className="t-body mt-4 max-w-[50ch] text-cream-soft sm:mt-5">Cada cláusula va a su cuarto. Las que pueden costarte se encienden, con la regla detrás y una propuesta; tú decides cuáles apagar.</p>
             </div>
-          </div>
-        )}
 
-        <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-12">
-          <div className="flex min-w-0 flex-col gap-14">
-            {/* Step 1 */}
+            {firstRun && (
+              <div className="flex flex-col gap-3 rounded-2xl border border-edge bg-night-2/80 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <ol className="t-small flex flex-wrap gap-x-4 gap-y-1.5 text-cream-soft sm:gap-5">
+                  {['Trae el contrato', 'Di quién eres', 'Apaga las luces'].map((t, i) => (
+                    <li key={t} className="flex items-center gap-2"><span className="t-ref flex h-6 w-6 items-center justify-center rounded-full bg-night-4 text-cream">{i + 1}</span>{t}</li>
+                  ))}
+                </ol>
+                <button type="button" onClick={dismissFirstRun} className="text-link t-small self-start sm:self-auto">Entendido</button>
+              </div>
+            )}
+
+            {/* The facade: the door is where the contract goes in */}
             <section aria-label="El documento">
-              <StepHead n={1} title="El documento" color="mint" done={!!doc}>Usa un ejemplo, sube un archivo o pega el texto.</StepHead>
-              <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Origen del documento">
-                {([['demo', 'Ejemplos'], ['upload', 'Subir archivo'], ['paste', 'Pegar texto']] as [Source, string][]).map(([id, label]) => (
-                  <button key={id} role="tab" aria-selected={source === id} onClick={() => changeSource(id)}
-                    className={`min-h-[44px] rounded-full border-[1.5px] px-5 t-small font-semibold transition-colors ${source === id ? 'border-ink-900 bg-ink-900 text-linen' : 'border-ink-900 text-ink-900 hover:bg-paper'}`}>{label}</button>
-                ))}
+              <Roof className="mx-auto w-[92%]" />
+              <div className="house-body -mt-[2px] grid grid-cols-1 gap-4 rounded-b-[14px] p-4 sm:grid-cols-[1fr_minmax(0,1.7fr)_1fr] sm:p-5">
+                <div className="hidden grid-rows-2 gap-4 sm:grid" aria-hidden="true">
+                  <span className={`room ${doc ? 'lamp-reading' : 'lamp-off'} rounded-[6px]`} /><span className={`room ${doc && roomCount > 2 ? 'lamp-reading' : 'lamp-off'} rounded-[6px]`} />
+                </div>
+                <div className="min-w-0">
+                  {doc ? (
+                    <div className="lamp-reading flex min-h-[250px] flex-col items-center justify-end gap-2 rounded-t-[999px] border-2 border-lamp-mid/70 px-5 pb-6 pt-14 text-center" role="status">
+                      <DocGlyph className="h-14 w-auto" mark="#F3B35B" />
+                      <p className="disp mt-2 line-clamp-2 text-[1.35rem] text-cream">{doc.name}</p>
+                      <p className="t-small text-cream-soft">
+                        {detecting ? <span className="inline-flex items-center gap-2"><Working className="text-lamp-mid" />Identificando el documento…</span>
+                          : clauseCount ? `${clauseCount} cláusulas, listas para ${roomCount} ${roomCount === 1 ? 'cuarto' : 'cuartos'}` : 'Texto listo para revisar'}
+                      </p>
+                      <button type="button" onClick={clearDoc} className="text-link t-small mt-1" aria-label="Quitar el documento">Quitar</button>
+                    </div>
+                  ) : source === 'paste' ? (
+                    <div className="flex flex-col gap-2">
+                      <TextPaste value={pasted} onChange={setPasted} maxLength={MAX} placeholder="Pega aquí el texto completo del contrato o documento." />
+                      <button type="button" className="text-link t-small self-start" onClick={() => setSource('upload')}>Volver a la puerta</button>
+                    </div>
+                  ) : (
+                    <FileUpload maxSizeMB={5} onFileSelect={(content, name) => { setSource('upload'); setUploaded(content ? { name, content } : null); }} />
+                  )}
+                </div>
+                <div className="hidden grid-rows-2 gap-4 sm:grid" aria-hidden="true">
+                  <span className={`room ${doc && roomCount > 1 ? 'lamp-reading' : 'lamp-off'} rounded-[6px]`} /><span className={`room ${doc && roomCount > 3 ? 'lamp-reading' : 'lamp-off'} rounded-[6px]`} />
+                </div>
               </div>
-              <div className="mt-5">
-                {source === 'demo' && (
-                  <ul className="grid gap-2.5 md:grid-cols-2">
-                    {DEMO_CONTRACTS.map(d => {
-                      const c = DEMO_COVERS[d.docType] || { room: 'Legal', cover: 'bg-sky', art: 'stack' as const };
-                      const on = demoId === d.id;
-                      return (
-                        <li key={d.id}>
-                          <button onClick={() => pickDemo(d.id)} aria-pressed={on} className="choice group flex h-full w-full items-stretch gap-4 !p-0">
-                            <span className={`${c.cover} flex w-[56px] shrink-0 flex-col justify-end px-2 pb-0 pt-2 sm:w-[88px] sm:justify-between sm:px-2.5 sm:pt-2.5`} aria-hidden="true">
-                              <span className="t-micro hidden font-semibold text-ink-900 sm:block">{c.room}</span>
-                              <span className="block h-[34px] overflow-hidden"><CoverArt kind={c.art} /></span>
-                            </span>
-                            <span className="flex min-w-0 flex-1 flex-col py-3.5 pr-4">
-                              <span className="flex items-start justify-between gap-3">
-                                <span className="t-body font-semibold leading-snug text-ink-900">{d.title}</span>
-                                <span aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 rounded-full border-[1.5px] border-ink-900 ${on ? 'bg-brand-500 shadow-[inset_0_0_0_3px_#fff]' : 'bg-white'}`} />
-                              </span>
-                              <span className="t-micro mt-0.5 text-muted">{d.description}</span>
-                              <span className="clause mt-2 text-body">{d.details}</span>
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-                {source === 'upload' && (
-                  <FileUpload maxSizeMB={5} onFileSelect={(content, name) => setUploaded(content ? { name, content } : null)} />
-                )}
-                {source === 'paste' && (
-                  <TextPaste value={pasted} onChange={setPasted} maxLength={MAX}
-                    placeholder="Pega aquí el texto completo del contrato o documento." />
-                )}
-              </div>
+              {!doc && source !== 'paste' && (
+                <p className="t-small mt-3 text-center text-mute">¿Lo tienes como texto? <button type="button" className="text-link" onClick={() => setSource('paste')}>Pégalo aquí</button></p>
+              )}
             </section>
 
-            {/* Step 2 */}
-            <section id="paso-2" aria-label="Tu posición" className={`scroll-mt-6 ${!doc ? 'opacity-55' : ''}`}>
-              <StepHead n={2} title="¿De qué lado estás?" color="clay" done={seatCheck.ok}>Los riesgos dependen de quién firma. Elige tu lugar en este documento.</StepHead>
-              {!doc && <p className="mt-5 text-[.95rem] text-muted">Primero elige un documento.</p>}
-              {doc && detecting && <p className="mt-5 inline-flex items-center gap-2 text-[.95rem] text-body" role="status"><Working className="text-signal" />Identificando el tipo de documento y sus partes…</p>}
+            {/* The street of examples */}
+            <section aria-labelledby="calle">
+              <h2 id="calle" className="t-h4 text-cream">O entra a una casa de ejemplo</h2>
+              <ul className="-mx-4 mt-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-color:rgb(239_232_218/.2)_transparent] [scrollbar-width:thin] sm:mx-0 sm:px-0">
+                {DEMO_CONTRACTS.map(d => {
+                  const on = source === 'demo' && demoId === d.id;
+                  return (
+                    <li key={d.id} className="w-[44%] max-w-[168px] shrink-0 snap-start sm:w-[152px]">
+                      <button type="button" onClick={() => pickDemo(d.id)} aria-pressed={on}
+                        className={`choice flex h-full w-full flex-col gap-2 !p-3 ${on ? '' : 'opacity-90 hover:opacity-100'}`}>
+                        <MiniHouse lit={STREET[d.docType] || []} className={on ? 'drop-shadow-[0_0_18px_rgb(var(--brand-500)/.45)]' : ''} />
+                        <span className="text-[.875rem] font-semibold leading-snug text-cream">{d.title}</span>
+                        <span className="t-ref leading-snug text-mute">{d.details}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          </div>
+
+          {/* Right: who you are in this house */}
+          <aside id="paso-2" aria-label="Tu posición" className="scroll-mt-6 lg:sticky lg:top-4 lg:self-start">
+            <div className="card flex flex-col gap-6 p-5 sm:p-6">
+              <div>
+                <h2 className="t-h3 text-cream">¿Quién eres en esta casa?</h2>
+                <p className="t-small mt-1.5 text-mute">Los riesgos dependen de quién firma. Elige tu lugar y leemos el contrato desde ahí.</p>
+              </div>
+
+              {!doc && (
+                <div className="grid grid-cols-2 gap-2.5 opacity-50" aria-hidden="true">
+                  {[0, 1].map(i => <div key={i} className="choice flex items-center gap-3"><CounselMark className="h-9 w-auto" color="#6C5847" /><span className="skel h-3 w-20" /></div>)}
+                  <p className="col-span-2 t-small text-cream-soft">Primero trae un contrato a la puerta.</p>
+                </div>
+              )}
+              {doc && detecting && <p className="inline-flex items-center gap-2 t-small text-cream-soft" role="status"><Working className="text-lamp-mid" />Identificando el tipo de documento y sus partes…</p>}
+
               {doc && !detecting && detection && (
-                <div className="mt-5 flex flex-col gap-6">
+                <div className="flex flex-col gap-6">
                   {!detection.isLegalDocument && (
                     <Alert variant="warning" title="Esto no parece un contrato">Podemos revisarlo igual, pero confirma el tipo de documento y tu posición.</Alert>
                   )}
-                  <div className="max-w-md">
+                  <div>
                     <label htmlFor="doctype" className="field-label">Tipo de documento</label>
                     <select id="doctype" className="field-input" value={docTypeId} onChange={e => { setDocTypeId(e.target.value); setPerspective(null); }}>
                       <option value="">Elige el tipo de documento…</option>
                       {DOC_TYPES.map(d => <option key={d.id} value={d.id}>{d.label}</option>)}
                     </select>
-                    <p className="mt-1.5 text-[.85rem] text-muted">
+                    <p className="mt-1.5 t-micro text-mute">
                       {detection.confidence === 'baja' || detection.docTypeId === 'otro'
                         ? 'No pudimos identificarlo con certeza. Elígelo para ver las partes que corresponden.'
                         : docTypeId === detection.docTypeId ? 'Identificado a partir del texto. Cámbialo si no es correcto.' : 'Elegido por ti.'}
                     </p>
                     {!docType && detection.parties.length > 0 && (
-                      <p className="mt-1 text-[.85rem] text-body">Partes encontradas: {detection.parties.map(p => p.name).filter(Boolean).join(' · ')}</p>
+                      <p className="mt-1 t-micro text-cream-soft">Partes encontradas: {detection.parties.map(p => p.name).filter(Boolean).join(' · ')}</p>
                     )}
                   </div>
 
                   {docType && (
-                    <fieldset>
+                    <fieldset className="flex flex-col gap-3">
                       <legend className="field-label">¿Quién eres en este documento?</legend>
-                      <div className="grid gap-2.5 sm:grid-cols-2">
+                      <div role="radiogroup" aria-label="Partes del documento" className="grid gap-2.5 sm:grid-cols-2">
                         {docType.parties.map(p => {
                           const name = nameFor(p.id);
                           const selected = perspective?.mode === 'party' && perspective.partyId === p.id;
                           const absent = p.optional && !name && detection.parties.length > 0;
                           return (
                             <button key={p.id} type="button" role="radio" aria-checked={selected}
-                              onClick={() => setPerspective({ mode: 'party', partyId: p.id, partyName: name || undefined })} className="choice">
-                              <span className="flex flex-wrap items-center gap-2 pr-6">
-                                <span className="text-[1rem] font-semibold text-ink-900">{p.label}</span>
-                                {suggestion === p.id && <span className="pill pill-ok">Según tu perfil</span>}
+                              onClick={() => setPerspective({ mode: 'party', partyId: p.id, partyName: name || undefined })} className="choice flex gap-3 !p-3.5">
+                              <CounselMark className="h-10 w-auto shrink-0" color={selected ? 'rgb(var(--brand-500))' : '#8F8274'} door={selected ? 'rgb(var(--night-3))' : undefined} />
+                              <span className="min-w-0">
+                                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                  <span className="font-semibold text-cream">{p.label}</span>
+                                  {suggestion === p.id && <span className="rounded-full bg-lamp-favor/15 px-2 py-0.5 text-[.72rem] font-semibold text-lamp-favor">Según tu perfil</span>}
+                                </span>
+                                <span className="mt-0.5 block t-micro text-mute">{name ? <>En el documento: <span className="text-cream-soft">{name}</span></> : absent ? 'No aparece como parte; revisaremos su exposición indirecta' : p.hint}</span>
                               </span>
-                              <span className={choiceHint}>{name ? <>En el documento: <span className="text-ink-900">{name}</span></> : absent ? 'No aparece como parte; revisaremos su exposición indirecta' : p.hint}</span>
-                              <span aria-hidden="true" className={`absolute right-4 top-4 h-4 w-4 rounded-full border-[1.5px] border-ink-900 ${selected ? 'bg-brand-500 shadow-[inset_0_0_0_3px_#fff]' : 'bg-white'}`} />
                             </button>
                           );
                         })}
-                        {docType.parties.length === 0 && (
-                          <div className="sm:col-span-2">
-                            <label htmlFor="partyfree" className="text-[.95rem] text-body">¿Cuál de las partes eres?</label>
-                            {unmatched.length > 0 && (
-                              <div className="mt-2 flex flex-wrap gap-2">
-                                {unmatched.map(u => (
-                                  <button key={u.name} type="button" onClick={() => setPerspective({ mode: 'party', customLabel: u.name, partyName: u.name })}
-                                    className={`min-h-[40px] rounded-full border-[1.5px] border-ink-900 px-4 text-[.9rem] font-semibold ${perspective?.customLabel === u.name ? 'bg-ink-900 text-linen' : 'bg-white text-ink-900'}`}>{u.name}</button>
-                                ))}
-                              </div>
-                            )}
-                            <input id="partyfree" className="field-input mt-2" placeholder="Por ejemplo: el socio que aporta capital"
-                              value={perspective?.mode === 'party' ? perspective.customLabel || '' : ''}
-                              onChange={e => setPerspective({ mode: 'party', customLabel: e.target.value })} />
-                          </div>
-                        )}
                       </div>
+                      {docType.parties.length === 0 && (
+                        <div>
+                          <label htmlFor="partyfree" className="t-small text-cream-soft">¿Cuál de las partes eres?</label>
+                          {unmatched.length > 0 && (
+                            <div className="mt-2 flex flex-wrap gap-2">
+                              {unmatched.map(u => (
+                                <button key={u.name} type="button" aria-pressed={perspective?.customLabel === u.name} onClick={() => setPerspective({ mode: 'party', customLabel: u.name, partyName: u.name })}
+                                  className={`min-h-[40px] rounded-full border px-4 t-small font-semibold ${perspective?.customLabel === u.name ? 'border-cream bg-cream text-night' : 'border-edge text-cream'}`}>{u.name}</button>
+                              ))}
+                            </div>
+                          )}
+                          <input id="partyfree" className="field-input mt-2" placeholder="Por ejemplo: el socio que aporta capital"
+                            value={perspective?.mode === 'party' ? perspective.customLabel || '' : ''}
+                            onChange={e => setPerspective({ mode: 'party', customLabel: e.target.value })} />
+                        </div>
+                      )}
 
-                      <p className="mb-2.5 mt-6 text-[.85rem] font-semibold text-muted">O lees el documento desde fuera</p>
-                      <div className="grid gap-2.5 sm:grid-cols-3">
+                      <p className="mt-2 t-micro font-semibold text-mute">O lo lees desde fuera</p>
+                      <div role="radiogroup" aria-label="Lectura desde fuera" className="grid grid-cols-3 gap-2">
                         {[GENERIC_ROLES.advisor, GENERIC_ROLES.neutral, GENERIC_ROLES.other].map(g => {
                           const mode = g.id === 'asesor' ? 'advisor' : g.id === 'neutral' ? 'neutral' : 'other';
                           const selected = perspective?.mode === mode;
                           return (
-                            <button key={g.id} type="button" role="radio" aria-checked={selected}
-                              onClick={() => setPerspective({ mode: mode as Perspective['mode'], partyId: undefined, customLabel: undefined })} className="choice p-3.5">
-                              <span className="block text-[.95rem] font-semibold text-ink-900">{g.label}</span>
-                              <span className={choiceHint}>{g.hint}</span>
+                            <button key={g.id} type="button" role="radio" aria-checked={selected} title={g.hint}
+                              onClick={() => setPerspective({ mode: mode as Perspective['mode'], partyId: undefined, customLabel: undefined })} className="choice !px-3 !py-2.5">
+                              <span className="block t-small font-semibold text-cream">{g.label}</span>
                             </button>
                           );
                         })}
                       </div>
 
                       {perspective?.mode === 'advisor' && (
-                        <div className="mt-5 max-w-md">
+                        <div className="mt-1">
                           <label htmlFor="client" className="field-label">¿A quién asesoras?</label>
                           {docType.parties.length > 0 ? (
                             <select id="client" className="field-input" value={perspective.partyId || ''}
@@ -405,8 +424,9 @@ export default function AnalyzePage() {
                           )}
                         </div>
                       )}
+                      {perspective?.mode === 'neutral' && <p className="t-micro text-mute">{GENERIC_ROLES.neutral.hint}</p>}
                       {perspective?.mode === 'other' && (
-                        <div className="mt-5 max-w-md">
+                        <div className="mt-1">
                           <label htmlFor="other" className="field-label">Describe tu posición</label>
                           <input id="other" className="field-input" maxLength={120} placeholder="Por ejemplo: socio del arrendatario, comprador futuro del inmueble"
                             value={perspective.customLabel || ''} onChange={e => setPerspective({ mode: 'other', customLabel: e.target.value })} />
@@ -416,66 +436,64 @@ export default function AnalyzePage() {
                   )}
                 </div>
               )}
-            </section>
 
-            {/* Step 3 */}
-            <section aria-label="Tipo de revisión">
-              <StepHead n={3} title="Tipo de revisión" color="sky">La revisión integral sirve para casi todo.</StepHead>
-              <div className="mt-5 grid gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Tipo de revisión">
-                {WORKFLOWS.map(w => (
-                  <button key={w.id} type="button" role="radio" aria-checked={workflow === w.id} onClick={() => setWorkflow(w.id)} className="choice">
-                    <span className="block t-small font-semibold text-ink-900">{w.name}</span>
-                    <span className={choiceHint}>{w.description}</span>
-                  </button>
-                ))}
+              <div>
+                <p className="field-label" id="wf-label">Qué revisamos</p>
+                <div role="radiogroup" aria-labelledby="wf-label" className="seg grid-cols-3"
+                  onKeyDown={e => {
+                    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+                    e.preventDefault();
+                    const i = WORKFLOWS.findIndex(w => w.id === workflow);
+                    const n = WORKFLOWS[(i + (e.key === 'ArrowRight' ? 1 : WORKFLOWS.length - 1)) % WORKFLOWS.length];
+                    setWorkflow(n.id);
+                    requestAnimationFrame(() => document.getElementById(`wf-${n.id}`)?.focus());
+                  }}>
+                  {WORKFLOWS.map(w => (
+                    <button key={w.id} id={`wf-${w.id}`} type="button" role="radio" aria-checked={workflow === w.id} tabIndex={workflow === w.id ? 0 : -1}
+                      aria-label={w.name} onClick={() => setWorkflow(w.id)}>{WF_SHORT[w.id]}</button>
+                  ))}
+                </div>
+                <p className="mt-1.5 t-micro text-mute">{WORKFLOWS.find(w => w.id === workflow)!.description}.</p>
               </div>
-            </section>
-          </div>
 
-          {/* Summary and action: a side panel on desktop, a bar at the bottom on phones */}
-          <aside className="lg:sticky lg:top-6" aria-label="Resumen">
-            <div className="panel hidden lg:block">
-              <div className="panel-head"><span className="font-semibold text-ink-900">Tu revisión</span><span className="text-muted">{canRun ? 'Lista' : doc ? 'En preparación' : 'Sin documento'}</span></div>
-              <dl className="t-small px-6 pt-1">
-                {[
-                  ['Documento', doc ? doc.name : '—'],
-                  ['Tipo', docType ? docType.label : detecting ? 'Identificando…' : '—'],
-                  ['Posición', seatLabel || '—'],
-                  ['Revisión', WORKFLOWS.find(w => w.id === workflow)!.name],
-                ].map(([k, v]) => (
-                  <div key={k} className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 border-b border-rule py-3 last:border-0">
-                    <dt className="text-muted">{k}</dt><dd className={`break-words ${v === '—' ? 'text-muted' : 'font-semibold text-ink-900'}`}>{v}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="t-small mx-6 border-t border-line py-4">
+              <div className="rounded-xl bg-night-2 px-4 py-3">
                 {isProfileSet(profile) ? (
-                  <p className="text-body">
-                    <span className="font-semibold text-ink-900">{profile.name || profile.occupation || 'Tu perfil'}</span>
-                    <span className="mt-0.5 block t-micro text-muted">{styleSummary(profile).join(' · ')}</span>
-                    <Link href="/perfil" className="text-link t-micro">Editar perfil</Link>
+                  <p className="t-small text-cream-soft">
+                    Te hablamos como a <span className="font-semibold text-cream">{profile.name || profile.occupation || 'ti'}</span>
+                    <span className="mt-0.5 block t-micro text-mute">{styleSummary(profile).join(' · ')} · <Link href="/perfil" className="text-link">Editar perfil</Link></span>
                   </p>
                 ) : (
-                  <p className="text-body">Sin perfil: usaremos un tono formal y lenguaje sencillo. <Link href="/perfil" className="text-link">Configurar perfil</Link></p>
+                  <div>
+                    <p className="t-small text-cream-soft">¿Cómo te hablamos? <span className="text-mute">Sin perfil usamos un tono formal y lenguaje sencillo.</span></p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {PROFILE_PRESETS.map(pr => (
+                        <button key={pr.label} type="button" title={pr.hint} onClick={() => applyPreset(pr.p)}
+                          className="min-h-[36px] rounded-full border border-edge px-3 text-[.8125rem] font-semibold text-cream hover:border-cream/60">{pr.label}</button>
+                      ))}
+                      <Link href="/perfil" className="text-link inline-flex min-h-[36px] items-center px-1 text-[.8125rem]">Perfil completo</Link>
+                    </div>
+                  </div>
                 )}
               </div>
-            </div>
-            <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-linen/95 px-5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:z-auto lg:border lg:border-t-0 lg:bg-paper lg:px-6 lg:pb-6 lg:pt-0 lg:backdrop-blur-none">
-              {error && (
-                <div ref={errorRef} className="mb-3 border-l-4 border-signal bg-white px-4 py-3" role="alert">
-                  <p className="t-small font-semibold text-ink-900">La revisión no se completó</p>
-                  <p className="t-micro mt-0.5 text-body">{error.message}</p>
-                  <button type="button" disabled={!canRun} onClick={() => run()} className="text-link t-micro mt-1.5 disabled:opacity-50">{countdown > 0 ? `Reintentar en ${countdown} s` : 'Reintentar'}</button>
+
+              {/* The action: in the card on desktop, in a bar at the bottom on phones */}
+              <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-edge bg-night-2/95 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:z-auto lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
+                {error && (
+                  <div ref={errorRef} className="mb-3 rounded-xl border border-lamp-high/50 bg-night px-4 py-3" role="alert">
+                    <p className="t-small flex items-center gap-2 font-semibold text-cream"><span className="lamp-dot high" aria-hidden="true" />La revisión no se completó</p>
+                    <p className="t-micro mt-1 text-cream-soft">{error.message}</p>
+                    <button type="button" disabled={!canRun} onClick={() => run()} className="text-link t-micro mt-1.5 disabled:opacity-50">{countdown > 0 ? `Reintentar en ${countdown} s` : 'Reintentar'}</button>
+                  </div>
+                )}
+                <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
+                  <p className="t-micro order-1 min-w-0 flex-1 text-cream-soft lg:order-2 lg:text-center" aria-live="polite">
+                    {missing || <><span className="text-mute">Se revisará como: </span><span className="font-semibold text-cream lg:hidden">{(seatLabel || '').split(' — ')[0]}</span><span className="hidden font-semibold text-cream lg:inline">{seatLabel}</span></>}
+                  </p>
+                  <Button className="order-2 shrink-0 lg:order-1 lg:w-full" disabled={!canRun} onClick={() => run()}>{runLabel}</Button>
                 </div>
-              )}
-              <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
-                <p className="t-micro order-1 min-w-0 flex-1 text-body lg:order-2 lg:text-center" aria-live="polite">
-                  {missing || <><span className="lg:text-muted">Se revisará como: </span><span className="font-semibold text-ink-900 lg:hidden">{(seatLabel || '').split(' — ')[0]}</span><span className="hidden font-semibold text-ink-900 lg:inline">{seatLabel}</span></>}
-                </p>
-                <Button className="order-2 shrink-0 lg:order-1 lg:w-full" disabled={!canRun} onClick={() => run()}>{runLabel}</Button>
               </div>
+              <p className="hidden t-micro leading-relaxed text-mute lg:block">No guardamos tus documentos. {brand.name} prepara el primer análisis; la decisión final es de tu abogado.</p>
             </div>
-            <p className="mt-4 hidden px-1 t-micro leading-relaxed text-muted lg:block">No guardamos tus documentos. {brand.name} prepara el primer análisis; la decisión final es de tu abogado.</p>
           </aside>
         </div>
       </main>

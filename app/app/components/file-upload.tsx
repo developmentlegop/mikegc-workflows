@@ -3,12 +3,13 @@
 import { useCallback, useState } from 'react';
 import { Working } from './ui';
 
-/** The HAUS document glyph: a white sheet with walnut lines and one orange line. */
-function DocGlyph({ className = 'h-12 w-auto', mark = 'rgb(var(--brand-500))' }: { className?: string; mark?: string }) {
+/** The document glyph: a cream sheet with dark lines and one lit line. */
+export function DocGlyph({ className = 'h-12 w-auto', mark = 'rgb(var(--brand-500))' }: { className?: string; mark?: string }) {
   return (
     <svg viewBox="0 0 36 46" className={className} aria-hidden="true">
-      <rect x=".75" y=".75" width="34.5" height="44.5" fill="#FFFFFF" stroke="#2A1A14" strokeWidth="1.5" />
-      <rect x="8" y="10" width="20" height="3" fill="#2A1A14" /><rect x="8" y="18" width="20" height="3" fill="#2A1A14" /><rect x="8" y="26" width="12" height="3" fill={mark} />
+      <path d="M2 1h23l9 9v34H2z" fill="#EFE8DA" />
+      <path d="M25 1v9h9" fill="#C9BCA8" />
+      <rect x="8" y="15" width="20" height="3" rx="1.5" fill="#3A2E27" /><rect x="8" y="22" width="20" height="3" rx="1.5" fill="#3A2E27" /><rect x="8" y="29" width="12" height="3" rx="1.5" fill={mark} />
     </svg>
   );
 }
@@ -18,9 +19,11 @@ interface FileUploadProps {
   maxSizeMB?: number;
   accept?: string;
   disabled?: boolean;
+  className?: string;
 }
 
-export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.doc,.txt', disabled }: FileUploadProps) {
+/** The door of the house: drop the contract on it (or click to choose). */
+export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.doc,.txt', disabled, className = '' }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<{ name: string; size: number } | null>(null);
@@ -126,12 +129,12 @@ export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.
 
   if (selectedFile) {
     return (
-      <div className="flex items-center justify-between gap-4 border border-line bg-white p-4">
+      <div className={`flex items-center justify-between gap-4 rounded-2xl border border-edge bg-night-2 p-4 ${className}`}>
         <div className="flex min-w-0 items-center gap-4">
-          <DocGlyph className="h-11 w-auto shrink-0" mark="#86D3A3" />
+          <DocGlyph className="h-11 w-auto shrink-0" mark="#8FD3B0" />
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink-900">{selectedFile.name}</p>
-            <p className="text-sm text-muted">{formatFileSize(selectedFile.size)} · texto extraído</p>
+            <p className="truncate font-semibold text-cream">{selectedFile.name}</p>
+            <p className="text-sm text-mute">{formatFileSize(selectedFile.size)} · texto extraído</p>
           </div>
         </div>
         <button onClick={clearFile} className="text-link shrink-0 text-sm" aria-label="Eliminar archivo">Quitar</button>
@@ -140,26 +143,26 @@ export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.
   }
 
   return (
-    <div className="space-y-3">
+    <div className={`space-y-3 ${className}`}>
       <div
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
-        className={`relative flex flex-col items-center gap-3 border-[1.5px] border-dashed px-6 py-10 text-center transition-colors
-          ${isDragging ? 'border-ink-900 bg-white' : 'border-line bg-white hover:border-ink-900'}
+        className={`door-glow group relative flex min-h-[250px] flex-col items-center justify-end gap-2 rounded-t-[999px] border-2 border-dashed px-6 pb-8 pt-16 text-center transition-colors focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-4 focus-within:outline-glow
+          ${isDragging ? 'border-brand-500 bg-brand-500/10' : 'border-cream/45 bg-night-2/70 hover:border-cream/80'}
           ${disabled || isProcessing ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
       >
         <input type="file" accept={accept} onChange={handleFileInput} disabled={disabled || isProcessing} aria-label="Elegir un archivo"
-          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
-        <DocGlyph className={`h-14 w-auto transition-transform ${isDragging ? '-translate-y-1' : ''}`} />
-        <p className="font-semibold text-ink-900">
-          {isProcessing ? <span className="inline-flex items-center gap-2"><Working />Extrayendo el texto</span> : isDragging ? 'Suelta el archivo aquí' : 'Arrastra el contrato aquí o elígelo'}
+          className="absolute inset-0 h-full w-full cursor-pointer rounded-t-[999px] opacity-0 disabled:cursor-not-allowed" />
+        <DocGlyph className={`h-14 w-auto transition-transform duration-300 ${isDragging ? '-translate-y-2 rotate-[-4deg]' : 'group-hover:-translate-y-1'}`} />
+        <p className="disp mt-2 text-[1.45rem] text-cream">
+          {isProcessing ? <span className="inline-flex items-center gap-2"><Working />Abriendo el archivo</span> : isDragging ? 'Suéltalo: la puerta está abierta' : 'Suelta el contrato en la puerta'}
         </p>
-        <p className="text-sm text-muted">PDF, Word o TXT · hasta {maxSizeMB} MB</p>
+        <p className="text-[.9375rem] text-mute">o <span className="font-semibold text-cream underline decoration-glow underline-offset-4">elígelo</span> · PDF, Word o TXT · hasta {maxSizeMB} MB</p>
       </div>
 
       {error && (
-        <p role="alert" className="border-l-[5px] border-signal bg-paper px-4 py-3 text-sm text-ink-900">{error}</p>
+        <p role="alert" className="flex gap-2.5 rounded-xl border border-lamp-high/50 bg-night-2 px-4 py-3 text-sm text-cream"><span className="lamp-dot high mt-1.5" />{error}</p>
       )}
     </div>
   );
@@ -186,16 +189,16 @@ export function TextPaste({ value, onChange, placeholder, maxLength = 100000, di
         disabled={disabled}
         rows={12}
         aria-label="Texto del contrato"
-        className={`field-input min-h-[260px] resize-y font-sans leading-relaxed ${isOverLimit ? 'border-signal' : ''}`}
+        className={`field-input min-h-[260px] resize-y font-mono text-[.875rem] leading-relaxed ${isOverLimit ? 'border-lamp-high' : ''}`}
       />
-      <div className="flex justify-between gap-3 text-[.8rem] text-muted">
+      <div className="flex justify-between gap-3 text-[.8rem] text-mute">
         <span>Pega el texto completo, con sus cláusulas numeradas.</span>
-        <span className={`tabular-nums ${isOverLimit ? 'font-semibold text-signal-deep' : ''}`}>
+        <span className={`tabular-nums ${isOverLimit ? 'font-semibold text-lamp-high' : ''}`}>
           {charCount.toLocaleString('es-GT')} / {maxLength.toLocaleString('es-GT')}
         </span>
       </div>
       {isOverLimit && (
-        <p role="alert" className="border-l-[5px] border-signal bg-paper px-4 py-3 text-sm text-ink-900">
+        <p role="alert" className="rounded-xl border border-lamp-high/50 bg-night-2 px-4 py-3 text-sm text-cream">
           El texto pasa del límite de {maxLength.toLocaleString('es-GT')} caracteres. Recórtalo para continuar.
         </p>
       )}

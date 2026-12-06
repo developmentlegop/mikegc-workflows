@@ -128,6 +128,7 @@ export function brandCssVars(b: Brand): Record<string, string> {
   const d = hexToRgb(b.dark);
   const a = hexToRgb(b.accent);
   const s = (c: [number, number, number]) => c.join(' ');
+  const night = mix(d, BLACK, 0.55);
   return {
     '--brand-50': s(mix(p, WHITE, 0.94)),
     '--brand-100': s(mix(p, WHITE, 0.87)),
@@ -150,8 +151,23 @@ export function brandCssVars(b: Brand): Record<string, string> {
     '--ink-950': s(mix(d, BLACK, 0.3)),
     '--accent': s(a),
     // Text on the primary colour: dark ink when it reads better than white (HAUS orange takes walnut text).
-    '--on-brand': s(contrast(p, WHITE) >= contrast(p, d) ? WHITE : d),
+    '--on-brand': s(contrast(p, WHITE) >= contrast(p, NIGHT_INK) ? WHITE : NIGHT_INK),
+    // The night: the tenant's dark colour taken down toward black.
+    '--night': s(night),
+    '--night-2': s(mix(d, BLACK, 0.4)),
+    '--night-3': s(mix(d, BLACK, 0.22)),
+    '--night-4': s(mix(d, CREAM, 0.08)),
+    // The primary as it can be read on the night (links, focus, active marks): lightened until AA.
+    '--glow': s(readableOn(p, night)),
   };
+}
+
+const CREAM: [number, number, number] = [239, 232, 218];
+const NIGHT_INK: [number, number, number] = [26, 14, 8];
+/** Lightens a colour toward cream until it reaches 4.5:1 on the background. */
+function readableOn(c: [number, number, number], bg: [number, number, number]): [number, number, number] {
+  for (let t = 0; t <= 1.0001; t += 0.05) { const m = mix(c, CREAM, t); if (contrast(m, bg) >= 4.5) return m; }
+  return CREAM;
 }
 
 export function cssVarsText(b: Brand): string {
