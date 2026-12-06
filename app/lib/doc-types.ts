@@ -145,22 +145,22 @@ export type PerspectiveCheck = { ok: true } | { ok: false; error: string };
 /** Server-side guard: the analysis never runs without a seat that fits the document. */
 export function validatePerspective(docTypeId: string, p: Perspective | null | undefined): PerspectiveCheck {
   const docType = getDocType(docTypeId);
-  if (!docType) return { ok: false, error: 'Indique qué tipo de documento es antes de continuar.' };
-  if (!p || !p.mode) return { ok: false, error: 'Indique desde qué posición lee este documento.' };
+  if (!docType) return { ok: false, error: 'Indica qué tipo de documento es antes de continuar.' };
+  if (!p || !p.mode) return { ok: false, error: 'Indica desde qué posición lees este documento.' };
   if (p.mode === 'neutral') return { ok: true };
   if (p.mode === 'other') {
     return p.customLabel && p.customLabel.trim().length >= 2
       ? { ok: true }
-      : { ok: false, error: 'Describa brevemente su posición frente al documento.' };
+      : { ok: false, error: 'Describe en pocas palabras tu posición frente al documento.' };
   }
   // party or advisor: needs a party that exists for this doc type (or a free label for "otro")
   if (docType.parties.length === 0) {
     return p.customLabel && p.customLabel.trim().length >= 2
       ? { ok: true }
-      : { ok: false, error: 'Indique cuál de las partes es usted (o su cliente).' };
+      : { ok: false, error: 'Indica cuál de las partes eres tú (o tu cliente).' };
   }
   if (!docType.parties.some(x => x.id === p.partyId)) {
-    return { ok: false, error: `Esa posición no aplica a un documento de tipo "${docType.label}". Elija una de las partes de este documento.` };
+    return { ok: false, error: `Esa posición no aplica a un documento de tipo "${docType.label}". Elige una de las partes de este documento.` };
   }
   return { ok: true };
 }

@@ -1,12 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
-  <title>LegOp</title>
-  <!-- Favicon: Blue arc (#2563EB) + Navy dot (#0F1E33) -->
-  <path 
-    d="M8 40 Q8 10 26 10" 
-    fill="none" 
-    stroke="#2563EB" 
-    stroke-width="5" 
-    stroke-linecap="round"
-  />
-  <circle cx="29" cy="10" r="4.5" fill="#0F1E33" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>HAUS</title><rect width="64" height="64" rx="14" fill="#2A1A14"/><g transform="translate(-38.833 7.038) scale(0.06410)" fill="#F0592A"><path d="M1105 15 1472 795H1262L1105 461L948 795H738Z"/><path d="M1068 795V661H1142V795Z"/></g></svg>

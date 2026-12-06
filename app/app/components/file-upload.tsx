@@ -1,7 +1,17 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { Upload, X, AlertCircle, FileCheck } from 'lucide-react';
+import { Working } from './ui';
+
+/** The HAUS document glyph: a white sheet with walnut lines and one orange line. */
+function DocGlyph({ className = 'h-12 w-auto', mark = 'rgb(var(--brand-500))' }: { className?: string; mark?: string }) {
+  return (
+    <svg viewBox="0 0 36 46" className={className} aria-hidden="true">
+      <rect x=".75" y=".75" width="34.5" height="44.5" fill="#FFFFFF" stroke="#2A1A14" strokeWidth="1.5" />
+      <rect x="8" y="10" width="20" height="3" fill="#2A1A14" /><rect x="8" y="18" width="20" height="3" fill="#2A1A14" /><rect x="8" y="26" width="12" height="3" fill={mark} />
+    </svg>
+  );
+}
 
 interface FileUploadProps {
   onFileSelect: (content: string, fileName: string) => void;
@@ -23,7 +33,7 @@ export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.
     setIsProcessing(true);
     
     if (file.size > maxSizeBytes) {
-      setError(`El archivo es demasiado grande. Máximo ${maxSizeMB}MB permitidos.`);
+      setError(`El archivo pesa más de ${maxSizeMB} MB. Prueba con una versión más liviana o pega el texto.`);
       setIsProcessing(false);
       return;
     }
@@ -52,13 +62,13 @@ export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.
         const data = await response.json();
         content = data.content;
       } else {
-        setError('Formato de archivo no soportado. Use PDF, DOCX o TXT.');
+        setError('Ese formato no se puede leer. Usa PDF, Word (DOCX) o TXT.');
         setIsProcessing(false);
         return;
       }
 
       if (!content || content.trim().length < 50) {
-        setError('El archivo parece estar vacío o no contiene suficiente texto.');
+        setError('No encontramos texto suficiente en el archivo. Si es un escaneo, pega el texto.');
         setIsProcessing(false);
         return;
       }
@@ -116,25 +126,15 @@ export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.
 
   if (selectedFile) {
     return (
-      <div className="border border-emerald-200 bg-emerald-50 rounded-2xl p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center">
-              <FileCheck className="w-5 h-5 text-emerald-600" />
-            </div>
-            <div>
-              <p className="font-medium text-emerald-900">{selectedFile.name}</p>
-              <p className="text-sm text-emerald-600">{formatFileSize(selectedFile.size)}</p>
-            </div>
+      <div className="flex items-center justify-between gap-4 border border-line bg-white p-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <DocGlyph className="h-11 w-auto shrink-0" mark="#86D3A3" />
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-ink-900">{selectedFile.name}</p>
+            <p className="text-sm text-muted">{formatFileSize(selectedFile.size)} · texto extraído</p>
           </div>
-          <button
-            onClick={clearFile}
-            className="p-2 hover:bg-emerald-100 rounded-lg transition-colors"
-            aria-label="Eliminar archivo"
-          >
-            <X className="w-5 h-5 text-emerald-600" />
-          </button>
         </div>
+        <button onClick={clearFile} className="text-link shrink-0 text-sm" aria-label="Eliminar archivo">Quitar</button>
       </div>
     );
   }
@@ -145,48 +145,21 @@ export function FileUpload({ onFileSelect, maxSizeMB = 5, accept = '.pdf,.docx,.
         onDrop={handleDrop}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
-        className={`
-          relative border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200
-          ${isDragging 
-            ? 'border-brand-500 bg-brand-50' 
-            : 'border-ink-200 hover:border-brand-300 hover:bg-ink-50'
-          }
-          ${disabled || isProcessing ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-        `}
+        className={`relative flex flex-col items-center gap-3 border-[1.5px] border-dashed px-6 py-10 text-center transition-colors
+          ${isDragging ? 'border-ink-900 bg-white' : 'border-line bg-white hover:border-ink-900'}
+          ${disabled || isProcessing ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
       >
-        <input
-          type="file"
-          accept={accept}
-          onChange={handleFileInput}
-          disabled={disabled || isProcessing}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
-        />
-        <div className="flex flex-col items-center">
-          <div className={`w-14 h-14 rounded-2xl flex items-center justify-center mb-4 ${
-            isDragging ? 'bg-brand-100' : 'bg-ink-100'
-          }`}>
-            <Upload className={`w-7 h-7 ${isDragging ? 'text-brand-600' : 'text-ink-400'} ${isProcessing ? 'animate-pulse' : ''}`} />
-          </div>
-          <p className="font-medium text-ink-900 mb-1">
-            {isProcessing ? 'Procesando archivo...' : isDragging ? 'Suelte el archivo aquí' : 'Arrastre el documento aquí'}
-          </p>
-          <p className="text-sm text-ink-500 mb-3">
-            {isProcessing ? 'Extrayendo texto del documento' : 'o toque para elegirlo'}
-          </p>
-          <div className="flex flex-wrap gap-2 justify-center">
-            <span className="px-2 py-1 bg-ink-100 rounded text-xs text-ink-600">PDF</span>
-            <span className="px-2 py-1 bg-ink-100 rounded text-xs text-ink-600">DOCX</span>
-            <span className="px-2 py-1 bg-ink-100 rounded text-xs text-ink-600">TXT</span>
-          </div>
-          <p className="text-xs text-ink-400 mt-3">Máximo {maxSizeMB}MB</p>
-        </div>
+        <input type="file" accept={accept} onChange={handleFileInput} disabled={disabled || isProcessing} aria-label="Elegir un archivo"
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" />
+        <DocGlyph className={`h-14 w-auto transition-transform ${isDragging ? '-translate-y-1' : ''}`} />
+        <p className="font-semibold text-ink-900">
+          {isProcessing ? <span className="inline-flex items-center gap-2"><Working />Extrayendo el texto</span> : isDragging ? 'Suelta el archivo aquí' : 'Arrastra el contrato aquí o elígelo'}
+        </p>
+        <p className="text-sm text-muted">PDF, Word o TXT · hasta {maxSizeMB} MB</p>
       </div>
 
       {error && (
-        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
+        <p role="alert" className="border-l-[5px] border-signal bg-paper px-4 py-3 text-sm text-ink-900">{error}</p>
       )}
     </div>
   );
@@ -212,26 +185,19 @@ export function TextPaste({ value, onChange, placeholder, maxLength = 100000, di
         placeholder={placeholder}
         disabled={disabled}
         rows={12}
-        className={`
-          w-full px-4 py-3 border rounded-xl resize-none transition-colors
-          focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500
-          disabled:bg-ink-50 disabled:text-ink-500
-          ${isOverLimit ? 'border-red-300 focus:ring-red-500' : 'border-ink-200'}
-        `}
+        aria-label="Texto del contrato"
+        className={`field-input min-h-[260px] resize-y font-sans leading-relaxed ${isOverLimit ? 'border-signal' : ''}`}
       />
-      <div className="flex justify-between text-xs">
-        <span className="text-ink-500">
-          Pegue el texto completo del documento
-        </span>
-        <span className={isOverLimit ? 'text-red-600 font-medium' : 'text-ink-400'}>
-          {charCount.toLocaleString()} / {maxLength.toLocaleString()} caracteres
+      <div className="flex justify-between gap-3 text-[.8rem] text-muted">
+        <span>Pega el texto completo, con sus cláusulas numeradas.</span>
+        <span className={`tabular-nums ${isOverLimit ? 'font-semibold text-signal-deep' : ''}`}>
+          {charCount.toLocaleString('es-GT')} / {maxLength.toLocaleString('es-GT')}
         </span>
       </div>
       {isOverLimit && (
-        <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-          <span>El texto excede el límite de {maxLength.toLocaleString()} caracteres. Recorte el texto para continuar.</span>
-        </div>
+        <p role="alert" className="border-l-[5px] border-signal bg-paper px-4 py-3 text-sm text-ink-900">
+          El texto pasa del límite de {maxLength.toLocaleString('es-GT')} caracteres. Recórtalo para continuar.
+        </p>
       )}
     </div>
   );

@@ -31,8 +31,8 @@ export function BrandProvider({ tenant, children }: { tenant: Brand; children: R
 
   useEffect(() => {
     apply(brand);
-    const base = document.title.split(' | ').slice(1).join(' | ') || 'Revisión de contratos';
-    document.title = `${brand.name} | ${base}`;
+    const base = document.title.split(' · ').slice(1).join(' · ') || 'Revisión de contratos';
+    document.title = `${brand.name} · ${base}`;
   }, [brand]);
 
   const setOverride = useCallback((b: Brand | null) => {
@@ -57,32 +57,56 @@ export function useBrand(): BrandState {
   return v;
 }
 
-/** LegOp mark: the arc and dot from thelegop.com, drawn in the active brand colours. */
-export function LegOpMark({ className = 'h-8 w-8' }: { className?: string }) {
+/**
+ * HAUS wordmark. The A is a gable with a door; the legs assemble on first paint and part on hover.
+ * Paths match the wordmark on inhaustech.com (plain SVG); colours follow the active brand.
+ */
+export function HausWordmark({ className = 'h-7 w-auto', inverted = false, animate = false, title }: { className?: string; inverted?: boolean; animate?: boolean; title?: string }) {
+  const ink = inverted ? '#EDE7DA' : 'rgb(var(--ink-900))';
+  const gable = 'rgb(var(--brand-500))';
   return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden="true" style={{ overflow: 'visible' }}>
-      <path d="M11 39 Q11 13 34 13" fill="none" stroke="rgb(var(--brand-500))" strokeWidth="6.5" strokeLinecap="round" />
-      <circle cx="38.5" cy="13" r="5.5" fill="currentColor" />
+    <svg viewBox="0 0 2920 810" className={`wm ${animate ? 'wm-anim' : ''} ${className}`} style={{ overflow: 'visible' }} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} focusable="false">
+      <path d="M0 795V15H168V312H500V15H668V795H500V448H168V795Z" fill={ink} />
+      <g className="wm-l"><path className="wm-legL" d="M1105 15 1108 21V455L948 795H738Z" fill={gable} /></g>
+      <g className="wm-r"><path className="wm-legR" d="M1105 15 1472 795H1262L1102 455V21Z" fill={gable} /></g>
+      <path className="wm-door" d="M1068 795V661H1142V795Z" fill={gable} />
+      <path d="M1876 810Q1707 810 1624 722Q1542 635 1542 472V15H1712V467Q1712 563 1748 617Q1785 671 1878 671Q1972 671 2008 617Q2044 563 2044 467V15H2210V472Q2210 635 2128 722Q2046 810 1876 810Z" fill={ink} />
+      <path d="M2625 810Q2534 810 2472 786Q2409 761 2370 721Q2332 681 2314 634Q2295 586 2292 540H2448Q2450 576 2470 609Q2490 642 2530 663Q2570 684 2630 684Q2695 684 2726 658Q2758 631 2758 588Q2758 547 2730 521Q2703 495 2658 480L2545 442Q2491 424 2442 398Q2392 371 2360 328Q2328 284 2328 216Q2328 146 2364 98Q2399 50 2462 25Q2524 0 2605 0Q2709 0 2769 35Q2829 70 2856 124Q2884 177 2890 235H2734Q2732 207 2718 182Q2705 156 2676 140Q2647 124 2598 124Q2543 124 2516 147Q2490 170 2490 205Q2490 243 2518 266Q2545 289 2591 305L2704 343Q2759 361 2808 388Q2857 415 2888 460Q2920 504 2920 576Q2920 685 2842 748Q2765 810 2625 810Z" fill={ink} />
     </svg>
   );
 }
 
-export function BrandLogo({ brand, inverted = false, size = 'md' }: { brand: Brand; inverted?: boolean; size?: 'sm' | 'md' }) {
-  const h = size === 'sm' ? 'h-7' : 'h-9';
-  const text = size === 'sm' ? 'text-lg' : 'text-[22px]';
-  const isLegOp = !brand.logoUrl && brand.name === 'LegOp';
+/** The Counsel: a person whose body is the house's door. HAUS's symbol for the lawyer who decides. */
+export function CounselMark({ className = 'h-6 w-auto', color = 'currentColor', door }: { className?: string; color?: string; door?: string }) {
   return (
-    <span className="flex items-center gap-2.5 min-w-0">
+    <svg viewBox="0 0 120 150" className={className} aria-hidden="true" focusable="false">
+      <circle cx="60" cy="26" r="22" fill={color} />
+      {door ? (
+        <>
+          <path d="M8 150 V100 A52 52 0 0 1 112 100 V150 Z" fill={color} />
+          <path d="M44 150 V112 A16 16 0 0 1 76 112 V150 Z" fill={door} />
+        </>
+      ) : (
+        <path fillRule="evenodd" d="M8 150 V100 A52 52 0 0 1 112 100 V150 Z M44 150 V112 A16 16 0 0 1 76 112 V150 Z" fill={color} />
+      )}
+    </svg>
+  );
+}
+
+export function BrandLogo({ brand, inverted = false, size = 'md', animate = false }: { brand: Brand; inverted?: boolean; size?: 'sm' | 'md'; animate?: boolean }) {
+  const h = size === 'sm' ? 'h-7' : 'h-9';
+  const isHaus = !brand.logoUrl && brand.name === 'HAUS';
+  if (isHaus) return <HausWordmark className={size === 'sm' ? 'h-6 w-auto' : 'h-7 w-auto'} inverted={inverted} animate={animate} title="HAUS" />;
+  return (
+    <span className="flex min-w-0 items-center gap-2.5">
       {brand.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={brand.logoUrl} alt={brand.showNameWithLogo ? '' : brand.name} className={`${h} w-auto max-w-[160px] object-contain`} />
       ) : (
-        <LegOpMark className={`${h} w-auto ${inverted ? 'text-white' : 'text-ink-900'}`} />
+        <CounselMark className={`${size === 'sm' ? 'h-6' : 'h-7'} w-auto`} color={inverted ? '#EDE7DA' : 'rgb(var(--ink-900))'} />
       )}
       {(brand.showNameWithLogo || !brand.logoUrl) && (
-        <span className={`${text} font-semibold tracking-tight truncate ${inverted ? 'text-white' : 'text-ink-900'}`}>
-          {isLegOp ? (<>Leg<span className={inverted ? 'text-accent' : 'text-brand-500'}>Op</span></>) : brand.name}
-        </span>
+        <span className={`${size === 'sm' ? 'text-lg' : 'text-[22px]'} truncate font-bold tracking-tight ${inverted ? 'text-linen' : 'text-ink-900'}`}>{brand.name}</span>
       )}
     </span>
   );

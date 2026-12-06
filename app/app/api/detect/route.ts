@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
   const rate = checkRateLimit(`detect:${getClientIP(request)}`, 20);
   if (!rate.allowed) {
     const wait = Math.ceil(rate.resetIn / 1000);
-    return NextResponse.json({ error: `Demasiadas solicitudes. Espere ${wait} segundos e intente de nuevo.`, retryAfter: wait }, { status: 429, headers: { 'Retry-After': String(wait) } });
+    return NextResponse.json({ error: `Demasiadas solicitudes seguidas. Espera ${wait} segundos e inténtalo de nuevo.`, retryAfter: wait }, { status: 429, headers: { 'Retry-After': String(wait) } });
   }
   let body: any;
   try {

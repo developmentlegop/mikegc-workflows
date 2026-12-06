@@ -5,9 +5,9 @@ import { getDocType, getParty, Perspective } from './doc-types';
 import { Profile, LENGTH_WORDS, PRIORITIES } from './profile';
 
 export const WORKFLOWS = [
-  { id: 'revision', name: 'Revisión integral', description: 'Riesgos, qué negociar y señales de alerta desde su posición' },
-  { id: 'obligaciones', name: 'Obligaciones y plazos', description: 'Lo que usted debe cumplir, lo que le deben y las fechas clave' },
-  { id: 'riesgos', name: 'Evaluación de riesgos', description: 'Riesgos priorizados por nivel, con la mitigación de cada uno' },
+  { id: 'revision', name: 'Revisión integral', description: 'Cada hallazgo con su cláusula, la regla detrás y una propuesta para tu abogado' },
+  { id: 'obligaciones', name: 'Obligaciones y plazos', description: 'Lo que debes cumplir, lo que te deben y las fechas que no puedes dejar pasar' },
+  { id: 'riesgos', name: 'Evaluación de riesgos', description: 'Riesgos ordenados por nivel, con la forma de mitigar cada uno' },
 ] as const;
 
 export type WorkflowId = (typeof WORKFLOWS)[number]['id'];
@@ -108,7 +108,9 @@ const FORMAT_RULES = `FORMATO
 - Para el nivel de cada riesgo escribe exactamente **Alto**, **Medio** o **Bajo** en negrita.
 - Criterio de nivel (aplícalo siempre igual): **Alto** = puede costarle al lector más de un mes de pagos o de renta, hacerle perder un derecho principal o dejarlo sin defensa; **Medio** = costo o perjuicio acotado, o que solo ocurre si se da una condición; **Bajo** = formal, poco probable o fácil de corregir.
 - No califiques una cláusula de "nula" salvo que la ley lo diga con claridad; distingue entre nula, inexigible, abusiva o difícil de probar. Un documento privado no es nulo por no ser escritura pública.
-- Cita la cláusula de donde sale cada hallazgo (por ejemplo "Cláusula Séptima").
+- Cita la cláusula de donde sale cada hallazgo. En las columnas "Cláusula" usa solo la referencia corta en números: "7", "6.b", "9.2"; si el documento las numera con palabras (SÉPTIMA), conviértelas a número. Para el encabezado de partes escribe "Partes"; si falta una cláusula, escribe "No consta".
+- En la columna "Regla" escribe en una línea el criterio que aplicas: lo que dice la ley o lo que un abogado cuidadoso de esta parte exigiría (por ejemplo: "La pena por salir antes no debería pasar de dos meses de renta"). No inventes artículos.
+- En la columna "Propuesta" escribe exactamente una de estas tres: Aceptar, Negociar o No firmar así. "No firmar así" es solo para lo que deja al lector sin defensa o puede costarle mucho más de lo que obtiene.
 - Si algo importante no está en el documento, dilo ("El contrato no regula...") en lugar de suponerlo.
 - Si una misma persona aparece en más de un papel (por ejemplo, representante de una parte y fiador), señálalo y explica qué implica para el lector.
 - No afirmes requisitos legales de los que no estés seguro; en ese caso di "conviene confirmar".
@@ -138,7 +140,7 @@ Una tabla por parte: | Obligación | Plazo o fecha | Consecuencia si no se cumpl
 ## Equilibrio del contrato
 Hacia qué parte se inclina y por qué, en 2 o 3 líneas.
 ## Riesgos por parte
-| Riesgo | Afecta a | Cláusula | Nivel |
+| Cláusula | Hallazgo | Afecta a | Regla | Nivel |
 ## Cláusulas que conviene aclarar o equilibrar
 Lista con la propuesta y a quién beneficia.
 ## Vacíos importantes`;
@@ -159,7 +161,10 @@ Obligaciones encadenadas, avisos que hay que dar a tiempo y penalidades que pesa
 ## Resumen
 | Nivel | Cantidad | El más importante |
 ## Riesgos para ${yourSide}
-Para cada riesgo, de mayor a menor nivel: título, **nivel**, cláusula, por qué afecta a ${yourSide}, probabilidad e impacto, y cómo mitigarlo (con texto alternativo si aplica).
+| Cláusula | Hallazgo | Regla | Nivel | Propuesta |
+De mayor a menor nivel.
+## Cómo mitigarlos
+Para cada riesgo Alto o Medio, en el mismo orden: probabilidad, impacto y cómo mitigarlo, con texto alternativo si aplica.
 ## Cláusulas que conviene agregar
 ## Señales de alerta
 Lo que alguien en esta posición no debería dejar pasar.${mode === 'advisor' ? '\n## Para explicar al cliente' : ''}`;
@@ -168,8 +173,8 @@ Lo que alguien en esta posición no debería dejar pasar.${mode === 'advisor' ? 
 ## ${mode === 'advisor' ? 'Posición de su cliente' : you('Su posición en este contrato', 'Tu posición en este contrato')}
 2 o 3 líneas: quién es ${yourSide} en el contrato, qué obtiene y qué entrega. Luego una tabla corta | Dato | Detalle | con partes, objeto, monto, plazo y garantías.
 ## Riesgos para ${yourSide}
-| Riesgo | Cláusula | Nivel | Por qué ${mode === 'advisor' ? 'afecta a su cliente' : you('le afecta', 'te afecta')} |
-Ordénalos de mayor a menor nivel.
+| Cláusula | Hallazgo | Regla | Nivel | Propuesta |
+"Hallazgo" dice en una frase qué hace la cláusula y por qué ${mode === 'advisor' ? 'afecta a su cliente' : you('le afecta', 'te afecta')}. Ordénalos de mayor a menor nivel.
 ## Qué negociar
 Lista priorizada. Para cada punto: qué pedir, por qué y una propuesta de redacción breve.
 ## Señales de alerta

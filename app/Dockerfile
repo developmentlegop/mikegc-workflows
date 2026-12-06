@@ -1,4 +1,4 @@
-# LegOp Legal Workflows Demo
+# HAUS contract review demo
 # Dockerfile for Railway deployment
 # Based on MikeGC Workflows under Apache 2.0 License
 
