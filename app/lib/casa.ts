@@ -97,7 +97,7 @@ export function verdict(c: Casa['counts']): { lights: string; line: string; sub:
   const lights = c.high ? `${countWord(c.high)} ${c.high === 1 ? 'luz roja' : 'luces rojas'}.`
     : c.mid ? `${countWord(c.mid)} ${c.mid === 1 ? 'luz ámbar' : 'luces ámbar'}.`
     : `${countWord(c.total)} ${c.total === 1 ? 'luz tenue' : 'luces tenues'}.`;
-  if (c.refuse) return { lights, line: 'No lo firmes así.', sub: `Hay ${c.refuse === 1 ? 'un punto' : `${c.refuse} puntos`} que conviene resolver antes de firmar.`, tone: 'high' };
+  if (c.refuse) return { lights, line: 'No lo firmes así.', sub: `${c.refuse === 1 ? 'Un punto no conviene aceptarlo' : `${c.refuse} puntos no conviene aceptarlos`} tal como está${c.refuse === 1 ? '' : 'n'} redactado${c.refuse === 1 ? '' : 's'}${c.negotiate ? `, y ${c.negotiate === 1 ? 'otro se puede negociar' : `otros ${c.negotiate} se pueden negociar`}` : ''}.`, tone: 'high' };
   if (c.negotiate) return { lights, line: 'Negócialo antes de firmar.', sub: `${c.negotiate === 1 ? 'Un punto merece' : `${c.negotiate} puntos merecen`} una contrapropuesta.`, tone: c.high ? 'high' : 'mid' };
   if (c.high) return { lights, line: 'Revísalo antes de firmar.', sub: `${c.high === 1 ? 'Un punto de riesgo alto pide' : `${c.high} puntos de riesgo alto piden`} atención antes de firmar.`, tone: 'high' };
   return { lights, line: 'Se puede firmar, con atención.', sub: 'No encontramos puntos que pidan negociar.', tone: 'calm' };
