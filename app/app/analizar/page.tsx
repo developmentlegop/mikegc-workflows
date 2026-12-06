@@ -6,7 +6,7 @@ import { SiteFooter, SiteHeader } from '../components/site-chrome';
 import { Alert, Button, StepHead } from '../components/ui';
 import { CoverArt } from '../components/house';
 import { FileUpload, TextPaste } from '../components/file-upload';
-import { AnalysisLoading, AnalysisReport } from '../components/analysis-result';
+import { AnalysisLoading, AnalysisReport, SeatOption } from '../components/analysis-result';
 import { Working } from '../components/ui';
 import { useBrand } from '../components/brand';
 import { useProfile } from '../components/use-profile';
@@ -18,6 +18,7 @@ import { isProfileSet, styleSummary } from '../../lib/profile';
 type Source = 'demo' | 'upload' | 'paste';
 type Phase = 'setup' | 'analyzing' | 'result';
 const MAX = 100000;
+const FIRST_RUN_KEY = 'haus.firstrun.v1';
 
 interface Doc { name: string; content: string; }
 
@@ -51,6 +52,25 @@ export default function AnalyzePage() {
   const [error, setError] = useState<{ message: string; retryAfter?: number } | null>(null);
   const [countdown, setCountdown] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const autoRef = useRef<{ partyId: string; auto: boolean } | null>(null);
+  const [firstRun, setFirstRun] = useState(false);
+
+  // First visit: a three-step strip. Links from the home page can preload an example (?ejemplo=), a seat (&lado=) and start it (&auto=1).
+  useEffect(() => {
+    try { setFirstRun(!localStorage.getItem(FIRST_RUN_KEY)); } catch { /* private mode */ }
+    const q = new URLSearchParams(window.location.search);
+    const ej = q.get('ejemplo');
+    const demo = ej ? DEMO_CONTRACTS.find(d => d.id === ej || d.docType === ej) : undefined;
+    if (demo) { setSource('demo'); setDemoId(demo.id); }
+    const f = q.get('fuente');
+    if (f === 'archivo') setSource('upload');
+    if (f === 'texto') setSource('paste');
+    const lado = q.get('lado');
+    if (demo && lado) autoRef.current = { partyId: lado, auto: q.get('auto') === '1' };
+    if (demo && q.get('auto') !== '1') setTimeout(() => document.getElementById('paso-2')?.scrollIntoView({ block: 'start' }), 250);
+  }, []);
+  const dismissFirstRun = () => { setFirstRun(false); try { localStorage.setItem(FIRST_RUN_KEY, '1'); } catch { /* ignore */ } };
 
   const doc: Doc | null = useMemo(() => {
     if (source === 'demo') {
@@ -97,6 +117,20 @@ export default function AnalyzePage() {
   }, [docKey]);
 
   useEffect(() => {
+    const want = autoRef.current;
+    if (!want || !docTypeId || detecting || phase !== 'setup') return;
+    const party = getDocType(docTypeId)?.parties.find(p => p.id === want.partyId);
+    autoRef.current = null;
+    if (!party) return;
+    const p: Perspective = { mode: 'party', partyId: party.id, partyName: detection?.parties.find(x => x.partyId === party.id)?.name || undefined };
+    if (want.auto) run(p); else setPerspective(p);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [docTypeId, detecting]);
+
+  // An error shows next to the button that caused it; make sure it is seen.
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: 'nearest' }); }, [error]);
+
+  useEffect(() => {
     if (countdown <= 0) return;
     const t = setTimeout(() => setCountdown(c => c - 1), 1000);
     return () => clearTimeout(t);
@@ -139,6 +173,7 @@ export default function AnalyzePage() {
       setResult(data.result);
       setSeconds(Math.round((Date.now() - started) / 1000));
       setPhase('result');
+      dismissFirstRun();
     } catch (e: any) {
       if (e?.name !== 'AbortError') setError({ message: 'No pudimos conectar con el servicio. Revisa tu conexión e inténtalo de nuevo.' });
       setPhase('setup');
@@ -156,31 +191,22 @@ export default function AnalyzePage() {
       ...docType.parties.filter(p => !(perspective.mode === 'party' && perspective.partyId === p.id)).map(p => ({ mode: 'party' as const, partyId: p.id, partyName: nameFor(p.id) || undefined })),
       ...(perspective.mode !== 'neutral' ? [{ mode: 'neutral' as const }] : []),
     ];
+    const seats: SeatOption[] = alternatives.map(a => ({
+      key: `${a.mode}-${a.partyId || ''}`,
+      label: describePerspective(docTypeId, { ...a, partyName: undefined }),
+      onPick: () => run(a),
+    }));
     return (
       <>
         <SiteHeader />
-        <main id="contenido" className="pb-20">
-          <div className="container-page max-w-[1080px] pt-4 sm:pt-6">
-            <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3">
-              <button onClick={() => setPhase('setup')} className="text-link text-[.95rem]"><span aria-hidden="true">← </span>Volver a la configuración</button>
-              <span className="text-[.875rem] text-muted">{wf.name} · {docType.label}</span>
+        <main id="contenido" className="pb-28 lg:pb-20">
+          <div className="container-page max-w-[1240px] pt-4 sm:pt-6">
+            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
+              <button onClick={() => setPhase('setup')} className="text-link t-small"><span aria-hidden="true">← </span>Cambiar documento o posición</button>
+              <span className="t-small hidden text-muted sm:inline">{wf.name}</span>
             </div>
-            <AnalysisReport result={result} meta={{ documentName: doc.name, workflowName: wf.name, workflowId: workflow, docTypeLabel: docType.label, seat: seatLabel, style: styleSummary(profile), preparedFor: profile.name || undefined, brandName: brand.name, seconds }} />
-            {alternatives.length > 0 && (
-              <section className="no-print mt-10 grid gap-6 border-t-2 border-ink-900 pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]" aria-labelledby="otra-posicion">
-                <div>
-                  <h2 id="otra-posicion" className="text-[1.5rem] font-semibold leading-tight">El mismo documento, desde otra posición</h2>
-                  <p className="mt-2 text-body">Los riesgos cambian según quién firma. Vuelve a revisarlo como otra de las partes.</p>
-                </div>
-                <div className="flex flex-wrap content-start gap-2">
-                  {alternatives.map(a => (
-                    <Button key={`${a.mode}-${a.partyId || ''}`} variant="outline" size="sm" onClick={() => run(a)}>
-                      {describePerspective(docTypeId, { ...a, partyName: undefined })}<span aria-hidden="true">→</span>
-                    </Button>
-                  ))}
-                </div>
-              </section>
-            )}
+            <AnalysisReport result={result} seats={seats}
+              meta={{ documentName: doc.name, workflowName: wf.name, workflowId: workflow, docTypeLabel: docType.label, seat: seatLabel, style: styleSummary(profile), preparedFor: profile.name || undefined, brandName: brand.name, seconds, documentText: doc.content }} />
           </div>
         </main>
         <SiteFooter />
@@ -193,66 +219,87 @@ export default function AnalyzePage() {
     return (
       <>
         <SiteHeader cta={false} />
-        <main id="contenido" className="container-page max-w-[1080px] pb-24 pt-6 sm:pt-10">
-          <AnalysisLoading seat={seatLabel} onCancel={cancel} text={doc?.content || ''} documentName={doc?.name || ''} brandName={brand.name} />
+        <main id="contenido" className="container-page max-w-[1240px] pb-24 pt-4 sm:pt-6">
+          <div className="mb-6 h-[1.5rem]" aria-hidden="true" />
+          <AnalysisLoading seat={seatLabel} onCancel={cancel} text={doc?.content || ''} documentName={doc?.name || ''} brandName={brand.name}
+            workflowLabel={workflow === 'obligaciones' ? 'Obligaciones y plazos' : workflow === 'riesgos' ? 'Evaluación de riesgos' : 'Revisión de contrato'} />
         </main>
       </>
     );
   }
 
   // ---------- setup ----------
-  const choiceHint = 'mt-1 block text-[.85rem] leading-snug text-muted';
+  const choiceHint = 'mt-1 block t-micro text-muted';
+  const pickDemo = (id: string) => {
+    setDemoId(id);
+    // Bring the next decision into view, unless it is already on screen.
+    requestAnimationFrame(() => {
+      const el = document.getElementById('paso-2');
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.7) el.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    });
+  };
+  const runLabel = countdown > 0 ? `Disponible en ${countdown} s` : 'Revisar documento';
   return (
     <>
       <SiteHeader cta={false} />
-      <main id="contenido" className="pb-24">
-        <section className="container-page grid items-end gap-6 pb-10 pt-6 sm:pt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
-          <h1 className="h1-page max-w-[16ch]">Sube un contrato y dinos de qué lado estás.</h1>
-          <p className="lead lg:pb-2">
-            {brand.name} identifica el documento y sus partes. Tú eliges desde qué posición lo lees y recibes una revisión con la cláusula, la regla y una propuesta para cada punto.
-          </p>
+      <main id="contenido" className="pb-40 lg:pb-24">
+        <section className="container-page flex flex-col gap-3 pb-8 pt-6 sm:pt-10 lg:flex-row lg:items-end lg:justify-between lg:gap-14">
+          <h1 className="t-h1 max-w-[18ch] text-ink-900">Revisa un contrato desde tu lado de la mesa.</h1>
+          <p className="t-small max-w-[46ch] text-body sm:t-body lg:pb-1">Tres pasos: el documento, tu posición y el tipo de revisión. {brand.name} te devuelve cada punto con su cláusula, la regla y una propuesta.</p>
         </section>
 
-        {error && (
-          <div className="container-page mb-6">
-            <Alert variant="error" title="No pudimos completar la revisión" className="max-w-3xl"
-              action={<Button size="sm" variant="dark" disabled={!canRun} onClick={() => run()}>{countdown > 0 ? `Reintentar en ${countdown} s` : 'Reintentar'}</Button>}>
-              {error.message}
-            </Alert>
+        {firstRun && (
+          <div className="container-page mb-8">
+            <div className="flex flex-col gap-4 border border-line bg-paper px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <ol className="t-small flex flex-col gap-1.5 text-ink-900 sm:flex-row sm:gap-6">
+                {['Elige un ejemplo o trae el tuyo', 'Di de qué lado estás', 'Lee los puntos y decide'].map((t, i) => (
+                  <li key={t} className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center bg-ink-900 t-micro font-semibold text-linen">{i + 1}</span>{t}</li>
+                ))}
+              </ol>
+              <button type="button" onClick={dismissFirstRun} className="text-link t-small self-start sm:self-auto">Entendido</button>
+            </div>
           </div>
         )}
 
-        <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
-          <div className="flex min-w-0 flex-col gap-12">
+        <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-14">
             {/* Step 1 */}
             <section aria-label="El documento">
               <StepHead n={1} title="El documento" color="mint" done={!!doc}>Usa un ejemplo, sube un archivo o pega el texto.</StepHead>
               <div className="mt-5 flex flex-wrap gap-2" role="tablist" aria-label="Origen del documento">
                 {([['demo', 'Ejemplos'], ['upload', 'Subir archivo'], ['paste', 'Pegar texto']] as [Source, string][]).map(([id, label]) => (
                   <button key={id} role="tab" aria-selected={source === id} onClick={() => changeSource(id)}
-                    className={`min-h-[44px] rounded-full border-[1.5px] px-5 text-[.95rem] font-semibold transition-colors ${source === id ? 'border-ink-900 bg-ink-900 text-linen' : 'border-ink-900 text-ink-900 hover:bg-paper'}`}>{label}</button>
+                    className={`min-h-[44px] rounded-full border-[1.5px] px-5 t-small font-semibold transition-colors ${source === id ? 'border-ink-900 bg-ink-900 text-linen' : 'border-ink-900 text-ink-900 hover:bg-paper'}`}>{label}</button>
                 ))}
               </div>
               <div className="mt-5">
                 {source === 'demo' && (
-                  <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  <ul className="grid gap-2.5 md:grid-cols-2">
                     {DEMO_CONTRACTS.map(d => {
                       const c = DEMO_COVERS[d.docType] || { room: 'Legal', cover: 'bg-sky', art: 'stack' as const };
                       const on = demoId === d.id;
                       return (
-                        <button key={d.id} onClick={() => setDemoId(d.id)} aria-pressed={on}
-                          className={`group flex flex-col overflow-hidden text-left transition-transform ${c.cover} ${on ? 'outline outline-[3px] outline-offset-2 outline-ink-900' : 'hover:-translate-y-1'}`}>
-                          <span className="flex justify-between gap-2 px-4 pt-3.5 text-[.8rem] font-semibold"><span>{c.room}</span><span>{on ? 'Elegido' : 'Ejemplo'}</span></span>
-                          <span className="mx-4 mt-3 block bg-white px-4 pb-4 pt-4">
-                            <span className="block text-[1.02rem] font-semibold leading-snug text-ink-900">{d.title}</span>
-                            <span className="mt-1 block text-[.85rem] leading-snug text-muted">{d.description}</span>
-                            <span className="clause mt-3 block border-t border-rule pt-2.5 text-ink-900">{d.details}</span>
-                          </span>
-                          <span className="block h-[54px] overflow-hidden px-4"><CoverArt kind={c.art} /></span>
-                        </button>
+                        <li key={d.id}>
+                          <button onClick={() => pickDemo(d.id)} aria-pressed={on} className="choice group flex h-full w-full items-stretch gap-4 !p-0">
+                            <span className={`${c.cover} flex w-[56px] shrink-0 flex-col justify-end px-2 pb-0 pt-2 sm:w-[88px] sm:justify-between sm:px-2.5 sm:pt-2.5`} aria-hidden="true">
+                              <span className="t-micro hidden font-semibold text-ink-900 sm:block">{c.room}</span>
+                              <span className="block h-[34px] overflow-hidden"><CoverArt kind={c.art} /></span>
+                            </span>
+                            <span className="flex min-w-0 flex-1 flex-col py-3.5 pr-4">
+                              <span className="flex items-start justify-between gap-3">
+                                <span className="t-body font-semibold leading-snug text-ink-900">{d.title}</span>
+                                <span aria-hidden="true" className={`mt-1 h-4 w-4 shrink-0 rounded-full border-[1.5px] border-ink-900 ${on ? 'bg-brand-500 shadow-[inset_0_0_0_3px_#fff]' : 'bg-white'}`} />
+                              </span>
+                              <span className="t-micro mt-0.5 text-muted">{d.description}</span>
+                              <span className="clause mt-2 text-body">{d.details}</span>
+                            </span>
+                          </button>
+                        </li>
                       );
                     })}
-                  </div>
+                  </ul>
                 )}
                 {source === 'upload' && (
                   <FileUpload maxSizeMB={5} onFileSelect={(content, name) => setUploaded(content ? { name, content } : null)} />
@@ -265,8 +312,8 @@ export default function AnalyzePage() {
             </section>
 
             {/* Step 2 */}
-            <section aria-label="Tu posición" className={!doc ? 'opacity-55' : ''}>
-              <StepHead n={2} title="Tu posición" color="clay" done={seatCheck.ok}>Los riesgos dependen de quién lee el documento.</StepHead>
+            <section id="paso-2" aria-label="Tu posición" className={`scroll-mt-6 ${!doc ? 'opacity-55' : ''}`}>
+              <StepHead n={2} title="¿De qué lado estás?" color="clay" done={seatCheck.ok}>Los riesgos dependen de quién firma. Elige tu lugar en este documento.</StepHead>
               {!doc && <p className="mt-5 text-[.95rem] text-muted">Primero elige un documento.</p>}
               {doc && detecting && <p className="mt-5 inline-flex items-center gap-2 text-[.95rem] text-body" role="status"><Working className="text-signal" />Identificando el tipo de documento y sus partes…</p>}
               {doc && !detecting && detection && (
@@ -373,11 +420,11 @@ export default function AnalyzePage() {
 
             {/* Step 3 */}
             <section aria-label="Tipo de revisión">
-              <StepHead n={3} title="Tipo de revisión" color="sky" done={!!doc && seatCheck.ok} />
+              <StepHead n={3} title="Tipo de revisión" color="sky">La revisión integral sirve para casi todo.</StepHead>
               <div className="mt-5 grid gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Tipo de revisión">
                 {WORKFLOWS.map(w => (
                   <button key={w.id} type="button" role="radio" aria-checked={workflow === w.id} onClick={() => setWorkflow(w.id)} className="choice">
-                    <span className="block text-[1rem] font-semibold text-ink-900">{w.name}</span>
+                    <span className="block t-small font-semibold text-ink-900">{w.name}</span>
                     <span className={choiceHint}>{w.description}</span>
                   </button>
                 ))}
@@ -385,11 +432,11 @@ export default function AnalyzePage() {
             </section>
           </div>
 
-          {/* Summary and action */}
+          {/* Summary and action: a side panel on desktop, a bar at the bottom on phones */}
           <aside className="lg:sticky lg:top-6" aria-label="Resumen">
-            <div className="panel">
-              <div className="panel-head"><span className="font-semibold text-ink-900">Tu revisión</span><span className="text-muted">{doc ? 'En preparación' : 'Sin documento'}</span></div>
-              <dl className="px-6 pt-1 text-[.92rem]">
+            <div className="panel hidden lg:block">
+              <div className="panel-head"><span className="font-semibold text-ink-900">Tu revisión</span><span className="text-muted">{canRun ? 'Lista' : doc ? 'En preparación' : 'Sin documento'}</span></div>
+              <dl className="t-small px-6 pt-1">
                 {[
                   ['Documento', doc ? doc.name : '—'],
                   ['Tipo', docType ? docType.label : detecting ? 'Identificando…' : '—'],
@@ -401,26 +448,34 @@ export default function AnalyzePage() {
                   </div>
                 ))}
               </dl>
-              <div className="mx-6 border-t border-line py-4 text-[.9rem]">
+              <div className="t-small mx-6 border-t border-line py-4">
                 {isProfileSet(profile) ? (
                   <p className="text-body">
                     <span className="font-semibold text-ink-900">{profile.name || profile.occupation || 'Tu perfil'}</span>
-                    <span className="mt-0.5 block text-[.82rem] text-muted">{styleSummary(profile).join(' · ')}</span>
-                    <Link href="/perfil" className="text-link text-[.85rem]">Editar perfil</Link>
+                    <span className="mt-0.5 block t-micro text-muted">{styleSummary(profile).join(' · ')}</span>
+                    <Link href="/perfil" className="text-link t-micro">Editar perfil</Link>
                   </p>
                 ) : (
                   <p className="text-body">Sin perfil: usaremos un tono formal y lenguaje sencillo. <Link href="/perfil" className="text-link">Configurar perfil</Link></p>
                 )}
               </div>
-              <div className="px-6 pb-6">
-                <Button className="w-full" disabled={!canRun} onClick={() => run()}>
-                  {countdown > 0 ? `Disponible en ${countdown} s` : 'Revisar documento'}
-                </Button>
-                {missing && <p className="mt-2.5 text-center text-[.85rem] text-muted" aria-live="polite">{missing}</p>}
-                {!missing && seatLabel && <p className="mt-2.5 text-center text-[.85rem] text-muted">Se revisará como: <span className="font-semibold text-ink-900">{seatLabel}</span></p>}
+            </div>
+            <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-linen/95 px-5 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:static lg:z-auto lg:border lg:border-t-0 lg:bg-paper lg:px-6 lg:pb-6 lg:pt-0 lg:backdrop-blur-none">
+              {error && (
+                <div ref={errorRef} className="mb-3 border-l-4 border-signal bg-white px-4 py-3" role="alert">
+                  <p className="t-small font-semibold text-ink-900">La revisión no se completó</p>
+                  <p className="t-micro mt-0.5 text-body">{error.message}</p>
+                  <button type="button" disabled={!canRun} onClick={() => run()} className="text-link t-micro mt-1.5 disabled:opacity-50">{countdown > 0 ? `Reintentar en ${countdown} s` : 'Reintentar'}</button>
+                </div>
+              )}
+              <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
+                <p className="t-micro order-1 min-w-0 flex-1 text-body lg:order-2 lg:text-center" aria-live="polite">
+                  {missing || <><span className="lg:text-muted">Se revisará como: </span><span className="font-semibold text-ink-900 lg:hidden">{(seatLabel || '').split(' — ')[0]}</span><span className="hidden font-semibold text-ink-900 lg:inline">{seatLabel}</span></>}
+                </p>
+                <Button className="order-2 shrink-0 lg:order-1 lg:w-full" disabled={!canRun} onClick={() => run()}>{runLabel}</Button>
               </div>
             </div>
-            <p className="mt-4 px-1 text-[.82rem] leading-relaxed text-muted">No guardamos tus documentos. {brand.name} prepara el primer análisis; la decisión final es de tu abogado.</p>
+            <p className="mt-4 hidden px-1 t-micro leading-relaxed text-muted lg:block">No guardamos tus documentos. {brand.name} prepara el primer análisis; la decisión final es de tu abogado.</p>
           </aside>
         </div>
       </main>
