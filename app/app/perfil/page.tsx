@@ -20,6 +20,13 @@ function sample(p: Profile): string {
   return risk + ask;
 }
 
+const PRESETS: { label: string; hint: string; p: Partial<Profile> }[] = [
+  { label: 'Abogado(a)', hint: 'Técnico, detallado', p: { occupation: 'Abogado(a) en ejercicio', tone: 'formal', language: 'tecnico', length: 'detallado', riskStance: 'conservador' } },
+  { label: 'Empresario(a)', hint: 'Sencillo, al grano', p: { occupation: 'Empresario(a) o dueño(a) de negocio', tone: 'cercano', language: 'sencillo', length: 'breve', riskStance: 'comercial' } },
+  { label: 'Agente inmobiliario', hint: 'Sencillo, estándar', p: { occupation: 'Agente inmobiliario o corredor', tone: 'cercano', language: 'sencillo', length: 'estandar', riskStance: 'equilibrado' } },
+  { label: 'Persona que firma', hint: 'Sin jerga, con el porqué', p: { occupation: 'Persona particular', tone: 'cercano', language: 'sencillo', length: 'detallado', riskStance: 'conservador' } },
+];
+
 export default function ProfilePage() {
   const [p, setP] = useState<Profile>(DEFAULT_PROFILE);
   const [saved, setSaved] = useState(false);
@@ -32,6 +39,7 @@ export default function ProfilePage() {
   const togglePriority = (id: string) => set('priorities', p.priorities.includes(id) ? p.priorities.filter(x => x !== id) : [...p.priorities, id]);
   const occupationIsCustom = p.occupation !== '' && !OCCUPATIONS.includes(p.occupation);
 
+  const apply = (v: Partial<Profile>) => { setP(prev => ({ ...prev, ...v })); setDirty(true); setSaved(false); };
   const save = () => { saveProfile(p); setSaved(true); setDirty(false); };
   const reset = () => { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem('legop.profile.v1'); window.dispatchEvent(new Event(PROFILE_EVENT)); setP(DEFAULT_PROFILE); setDirty(false); setSaved(false); };
 
@@ -46,6 +54,21 @@ export default function ProfilePage() {
 
         <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
           <div className="flex min-w-0 flex-col gap-12">
+            <section className="flex flex-col gap-4" aria-label="Empieza rápido">
+              <p className="t-small font-semibold text-ink-900">Empieza rápido: elige lo más parecido a ti y ajusta lo que quieras.</p>
+              <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+                {PRESETS.map(pr => {
+                  const on = p.occupation === pr.p.occupation && p.tone === pr.p.tone && p.language === pr.p.language;
+                  return (
+                    <button key={pr.label} type="button" aria-pressed={on} onClick={() => apply(pr.p)} className="choice text-left">
+                      <span className="block t-small font-semibold text-ink-900">{pr.label}</span>
+                      <span className="mt-1 block t-micro text-muted">{pr.hint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
             <section className="flex flex-col gap-5" aria-label="Quién eres">
               <StepHead n={1} title="Quién eres" color="mint" />
               <div className="grid gap-5 sm:grid-cols-2">

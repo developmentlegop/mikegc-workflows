@@ -46,6 +46,14 @@ const STEPS = [
   { rule: 'border-signal', title: 'Tu abogado decide', text: 'Revisa cada punto con su criterio, marca su decisión y exporta la revisión para la negociación.' },
 ];
 
+/** One-click reviews of the example lease, one per seat. */
+const QUICK = [
+  { lado: 'arrendatario', label: 'El inquilino', dot: 'bg-clay' },
+  { lado: 'arrendante', label: 'El propietario', dot: 'bg-mint' },
+  { lado: 'inmobiliaria', label: 'La inmobiliaria', dot: 'bg-sky' },
+];
+const SEAT_PARAM: Record<string, string> = { Arrendatario: 'arrendatario', Propietario: 'arrendante', Inmobiliaria: 'inmobiliaria' };
+
 /** Where each kind of contract lives in the company. */
 const ROOMS: { room: string; tone: string; docs: string[]; counsel?: boolean }[] = [
   { room: 'Ventas', tone: 'bg-linen', docs: ['Prestación de servicios'] },
@@ -69,11 +77,24 @@ export default function Home() {
             <div className="flex flex-col items-start gap-7">
               <h1 id="hero-title" className="h1 max-w-[16ch]">Lee cada contrato desde tu lado de la mesa.</h1>
               <p className="lead">
-                {name} revisa el contrato desde la parte que firma y te entrega un documento corto: la cláusula, la regla detrás de cada punto y lo que tu abogado tiene que decidir. Un arrendamiento no pesa igual para quien renta que para quien es dueño.
+                {name} lee el contrato desde la parte que firma y te dice, cláusula por cláusula, qué aceptar, qué negociar y qué no firmar así. Tu abogado toma la decisión final.
               </p>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Link href="/analizar" className="btn rounded-full">Revisar un contrato</Link>
-                <a href="#como-funciona" className="text-link">Cómo funciona <span aria-hidden="true">→</span></a>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link href="/analizar?ejemplo=arrendamiento" className="btn rounded-full">Probar con un contrato de ejemplo</Link>
+                <Link href="/analizar?fuente=archivo" className="btn btn-outline rounded-full">Subir mi contrato</Link>
+              </div>
+              <div className="w-full max-w-[520px] border-t border-line pt-5">
+                <p className="t-small text-body">O ve directo a la revisión del arrendamiento de ejemplo, leído desde:</p>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {QUICK.map(q => (
+                    <li key={q.lado}>
+                      <Link href={`/analizar?ejemplo=arrendamiento&lado=${q.lado}&auto=1`}
+                        className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-[1.5px] border-ink-900 bg-white px-4 t-small font-semibold text-ink-900 transition-colors hover:bg-ink-900 hover:text-linen">
+                        <span className={`h-2.5 w-2.5 ${q.dot}`} aria-hidden="true" />{q.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
             <HouseHero />
@@ -105,7 +126,7 @@ export default function Home() {
                         </li>
                       ))}
                     </ul>
-                    <Link href="/analizar" className="text-link mt-1 text-[.92rem]">Revisarlo como {r.seat.toLowerCase()} <span aria-hidden="true">→</span></Link>
+                    <Link href={`/analizar?ejemplo=arrendamiento&lado=${SEAT_PARAM[r.seat]}&auto=1`} className="text-link mt-1 text-[.92rem]">Ver la revisión completa como {r.seat.toLowerCase()} <span aria-hidden="true">→</span></Link>
                   </div>
                   <CoverArt kind={r.art} />
                 </article>
