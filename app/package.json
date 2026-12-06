@@ -1,7 +1,7 @@
 {
   "name": "legop-demo",
   "version": "1.0.0",
-  "description": "LegOp Legal Workflows Demo - Rebranded from MikeGC workflows",
+  "description": "HAUS contract review demo - built on MikeGC workflows (Apache 2.0)",
   "private": true,
   "scripts": {
     "dev": "next dev",

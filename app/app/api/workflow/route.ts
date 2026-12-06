@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if (!rateLimit.allowed) {
     const wait = Math.ceil(rateLimit.resetIn / 1000);
     return NextResponse.json(
-      { error: `Demasiadas solicitudes. Espere ${wait} segundos e intente de nuevo.`, retryAfter: wait },
+      { error: `Demasiadas solicitudes seguidas. Espera ${wait} segundos e inténtalo de nuevo.`, retryAfter: wait },
       { status: 429, headers: { 'Retry-After': String(wait), 'X-RateLimit-Remaining': '0' } }
     );
   }
@@ -56,11 +56,11 @@ export async function POST(request: NextRequest) {
   } catch (error: any) {
     console.error('Workflow error:', error?.status || '', String(error?.message || '').slice(0, 300));
     if (error?.code === 'NOT_CONFIGURED') {
-      return NextResponse.json({ error: 'El servicio de análisis no está configurado. Contacte al administrador.' }, { status: 503 });
+      return NextResponse.json({ error: 'El servicio de revisión no está configurado. Escribe al administrador.' }, { status: 503 });
     }
     if (isOverloaded(error)) {
-      return NextResponse.json({ error: 'El servicio está recibiendo muchas solicitudes. Espere un minuto e intente de nuevo.', retryAfter: 30 }, { status: 429 });
+      return NextResponse.json({ error: 'Hay muchas revisiones en curso. Espera un minuto e inténtalo de nuevo.', retryAfter: 30 }, { status: 429 });
     }
-    return NextResponse.json({ error: 'No pudimos completar el análisis. Intente de nuevo en unos momentos.' }, { status: 500 });
+    return NextResponse.json({ error: 'No pudimos completar la revisión. Inténtalo de nuevo en unos momentos.' }, { status: 500 });
   }
 }

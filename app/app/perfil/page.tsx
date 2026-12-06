@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '../components/site-chrome';
-import { Alert, Button, Card, Segmented } from '../components/ui';
-import { COUNTRIES, DEFAULT_PROFILE, OCCUPATIONS, PRIORITIES, Profile, loadProfile, saveProfile, styleSummary, PROFILE_KEY } from '../../lib/profile';
+import { Alert, Button, Segmented, StepHead } from '../components/ui';
+import { COUNTRIES, DEFAULT_PROFILE, OCCUPATIONS, PRIORITIES, Profile, loadProfile, saveProfile, styleSummary, PROFILE_KEY, PROFILE_EVENT } from '../../lib/profile';
 
 function sample(p: Profile): string {
   const formal = p.tone === 'formal';
@@ -34,22 +33,21 @@ export default function ProfilePage() {
   const occupationIsCustom = p.occupation !== '' && !OCCUPATIONS.includes(p.occupation);
 
   const save = () => { saveProfile(p); setSaved(true); setDirty(false); };
-  const reset = () => { localStorage.removeItem(PROFILE_KEY); window.dispatchEvent(new Event('legop-profile')); setP(DEFAULT_PROFILE); setDirty(false); setSaved(false); };
+  const reset = () => { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem('legop.profile.v1'); window.dispatchEvent(new Event(PROFILE_EVENT)); setP(DEFAULT_PROFILE); setDirty(false); setSaved(false); };
 
   return (
-    <main className="min-h-screen bg-paper">
+    <>
       <SiteHeader />
-      <div className="container-page py-8 sm:py-12">
-        <div className="max-w-3xl">
-          <p className="eyebrow">Mi perfil</p>
-          <h1 className="mt-2 text-3xl sm:text-4xl font-semibold text-ink-900">Cuéntenos quién es y cómo prefiere que le hablemos.</h1>
-          <p className="mt-3 text-ink-600">Su perfil ajusta cada revisión: el tono, la extensión, el nivel técnico y lo que se prioriza. Se guarda solo en este navegador.</p>
-        </div>
+      <main id="contenido" className="pb-24">
+        <section className="container-page grid items-end gap-6 pb-10 pt-6 sm:pt-12 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:gap-14">
+          <h1 className="h1-page max-w-[15ch]">Cuéntanos quién eres y cómo quieres leer cada revisión.</h1>
+          <p className="lead lg:pb-2">Tu perfil ajusta cada revisión: el tono, la extensión, el nivel técnico y lo que se prioriza. Se guarda solo en este navegador.</p>
+        </section>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-          <div className="space-y-6 min-w-0">
-            <Card className="p-5 sm:p-6 space-y-5">
-              <h2 className="text-lg font-semibold text-ink-900">Quién es</h2>
+        <div className="container-page grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-12">
+            <section className="flex flex-col gap-5" aria-label="Quién eres">
+              <StepHead n={1} title="Quién eres" color="mint" />
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="name" className="field-label">Nombre</label>
@@ -65,39 +63,39 @@ export default function ProfilePage() {
                   <label htmlFor="occ" className="field-label">Ocupación</label>
                   <select id="occ" className="field-input" value={occupationIsCustom ? '__otro' : p.occupation}
                     onChange={e => set('occupation', e.target.value === '__otro' ? ' ' : e.target.value)}>
-                    <option value="">Elija una opción…</option>
+                    <option value="">Elige una opción…</option>
                     {OCCUPATIONS.map(o => <option key={o}>{o}</option>)}
                     <option value="__otro">Otra</option>
                   </select>
                   {occupationIsCustom && (
-                    <input aria-label="Describa su ocupación" className="field-input mt-2" value={p.occupation.trim()} maxLength={80} onChange={e => set('occupation', e.target.value || ' ')} placeholder="Describa su ocupación" />
+                    <input aria-label="Describe tu ocupación" className="field-input mt-2" value={p.occupation.trim()} maxLength={80} onChange={e => set('occupation', e.target.value || ' ')} placeholder="Describe tu ocupación" />
                   )}
                 </div>
                 <div>
-                  <label htmlFor="ind" className="field-label">A qué se dedica (industria)</label>
+                  <label htmlFor="ind" className="field-label">A qué te dedicas (industria)</label>
                   <input id="ind" className="field-input" value={p.industry} maxLength={120} onChange={e => set('industry', e.target.value)} placeholder="Por ejemplo: restaurantes, exportación de café" />
                 </div>
               </div>
-            </Card>
+            </section>
 
-            <Card className="p-5 sm:p-6 space-y-5">
-              <h2 className="text-lg font-semibold text-ink-900">Cómo quiere que le hablemos</h2>
+            <section className="flex flex-col gap-5" aria-label="Cómo quieres que te hablemos">
+              <StepHead n={2} title="Cómo quieres que te hablemos" color="clay" />
               <div><p className="field-label">Tono</p>
-                <Segmented name="Tono" value={p.tone} onChange={v => set('tone', v)} options={[{ value: 'formal', label: 'Formal', hint: 'Le tratamos de usted' }, { value: 'cercano', label: 'Cercano', hint: 'Te tratamos de tú' }]} /></div>
+                <Segmented name="Tono" value={p.tone} onChange={v => set('tone', v)} options={[{ value: 'formal', label: 'Formal', hint: 'Trato de usted' }, { value: 'cercano', label: 'Cercano', hint: 'Trato de tú' }]} /></div>
               <div><p className="field-label">Extensión</p>
                 <Segmented name="Extensión" value={p.length} onChange={v => set('length', v)} options={[{ value: 'breve', label: 'Breve', hint: 'Lo esencial' }, { value: 'estandar', label: 'Estándar' }, { value: 'detallado', label: 'Detallado', hint: 'Con el porqué' }]} /></div>
               <div><p className="field-label">Lenguaje</p>
                 <Segmented name="Lenguaje" value={p.language} onChange={v => set('language', v)} options={[{ value: 'sencillo', label: 'Sencillo', hint: 'Sin jerga legal' }, { value: 'tecnico', label: 'Técnico', hint: 'Terminología y normas' }]} /></div>
               <div><p className="field-label">Frente al riesgo</p>
                 <Segmented name="Frente al riesgo" value={p.riskStance} onChange={v => set('riskStance', v)} options={[{ value: 'conservador', label: 'Conservador' }, { value: 'equilibrado', label: 'Equilibrado' }, { value: 'comercial', label: 'Comercial', hint: 'Cerrar el trato' }]} /></div>
-            </Card>
+            </section>
 
-            <Card className="p-5 sm:p-6 space-y-4">
-              <h2 className="text-lg font-semibold text-ink-900">Lo que más le importa</h2>
+            <section className="flex flex-col gap-5" aria-label="Lo que más te importa">
+              <StepHead n={3} title="Lo que más te importa" color="sky">Lo que marques sube primero en la revisión.</StepHead>
               <div className="grid gap-2">
                 {PRIORITIES.map(pr => (
-                  <label key={pr.id} className="flex items-center gap-3 rounded-xl border border-ink-100 bg-white px-3.5 py-3 text-sm text-ink-900 cursor-pointer hover:border-ink-300">
-                    <input type="checkbox" className="h-4 w-4 accent-[rgb(var(--brand-500))]" checked={p.priorities.includes(pr.id)} onChange={() => togglePriority(pr.id)} />
+                  <label key={pr.id} className={`flex cursor-pointer items-center gap-3 border bg-white px-4 py-3.5 text-[.95rem] text-ink-900 transition-colors hover:border-ink-900 ${p.priorities.includes(pr.id) ? 'border-ink-900 shadow-[inset_4px_0_0_rgb(var(--brand-500))]' : 'border-line'}`}>
+                    <input type="checkbox" className="h-[18px] w-[18px] accent-[rgb(var(--ink-900))]" checked={p.priorities.includes(pr.id)} onChange={() => togglePriority(pr.id)} />
                     {pr.label}
                   </label>
                 ))}
@@ -105,33 +103,38 @@ export default function ProfilePage() {
               <div>
                 <label htmlFor="notes" className="field-label">Algo más que debamos tener en cuenta</label>
                 <textarea id="notes" rows={3} maxLength={500} className="field-input resize-none" value={p.notes} onChange={e => set('notes', e.target.value)}
-                  placeholder="Por ejemplo: represento casi siempre a propietarios; señale siempre el IVA." />
-                <p className="mt-1 text-right text-xs text-ink-400">{p.notes.length}/500</p>
+                  placeholder="Por ejemplo: represento casi siempre a propietarios; señala siempre el IVA." />
+                <p className="mt-1 text-right text-[.8rem] tabular-nums text-muted">{p.notes.length}/500</p>
               </div>
-            </Card>
+            </section>
           </div>
 
-          <div className="space-y-4 lg:sticky lg:top-24">
-            <Card className="p-5 sm:p-6">
-              <p className="eyebrow">Así le hablaremos</p>
-              <p className="mt-3 text-sm leading-relaxed text-ink-900">“{sample(p)}”</p>
-              <p className="mt-3 text-xs text-ink-500">{styleSummary(p).join(' · ')}</p>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Button onClick={save} disabled={!loaded}>{saved ? <><Check className="h-4 w-4" />Guardado</> : 'Guardar perfil'}</Button>
-                <Button variant="ghost" onClick={reset}>Borrar</Button>
+          <aside className="flex flex-col gap-4 lg:sticky lg:top-6" aria-label="Vista previa">
+            <div className="panel">
+              <div className="panel-head"><span className="font-semibold text-ink-900">Así te hablaremos</span><span className="text-muted">Vista previa</span></div>
+              <div className="px-6 py-5">
+                <div className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 border-l-[3px] border-clay bg-white py-4 pl-4 pr-4">
+                  <span className="clause pt-0.5 font-semibold text-ink-900">7</span>
+                  <p className="text-[.95rem] leading-relaxed text-ink-900">{sample(p)}</p>
+                </div>
+                <p className="mt-3 text-[.82rem] text-muted">{styleSummary(p).join(' · ')}</p>
+                <div className="mt-5 flex flex-wrap items-center gap-3">
+                  <Button onClick={save} disabled={!loaded}>{saved ? 'Guardado' : 'Guardar perfil'}</Button>
+                  <Button variant="ghost" onClick={reset}>Borrar</Button>
+                </div>
+                {dirty && <p className="mt-3 text-[.85rem] font-semibold text-signal-deep">Tienes cambios sin guardar.</p>}
               </div>
-              {dirty && <p className="mt-3 text-xs text-amber-700">Tiene cambios sin guardar.</p>}
-            </Card>
+            </div>
             {saved && (
-              <Alert variant="success" title="Perfil guardado" action={<Link href="/analizar" className="text-sm font-semibold text-ink-900 underline underline-offset-4">Revisar un documento</Link>}>
+              <Alert variant="success" title="Perfil guardado" action={<Link href="/analizar" className="text-link text-[.95rem]">Revisar un documento <span aria-hidden="true">→</span></Link>}>
                 Las próximas revisiones usarán este perfil.
               </Alert>
             )}
-            <p className="text-xs leading-relaxed text-ink-500 px-1">Guardamos su perfil en este navegador y solo se envía junto con cada revisión. No guardamos sus documentos.</p>
-          </div>
+            <p className="px-1 text-[.82rem] leading-relaxed text-muted">Tu perfil se guarda en este navegador y solo se envía junto con cada revisión. No guardamos tus documentos.</p>
+          </aside>
         </div>
-      </div>
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }

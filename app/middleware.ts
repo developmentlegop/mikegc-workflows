@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { ORG_COOKIE, TENANTS } from './lib/brand';
+import { DEFAULT_SLUGS, ORG_COOKIE, TENANTS } from './lib/brand';
 
-// "?org=<slug>" selects a tenant brand and remembers it in a cookie; "?org=legop" goes back to LegOp.
+// "?org=<slug>" selects a tenant brand and remembers it in a cookie; "?org=haus" goes back to HAUS.
 // No redirect: behind a proxy the internal host would leak into the Location header. Instead the
 // cookie is applied to this same request, so the page renders with the chosen brand right away.
 export function middleware(request: NextRequest) {
   const org = request.nextUrl.searchParams.get('org');
   if (org === null) return NextResponse.next();
-  const valid = TENANTS.some(t => t.slug === org) && org !== 'legop';
+  const valid = TENANTS.some(t => t.slug === org) && !DEFAULT_SLUGS.includes(org);
   const headers = new Headers(request.headers);
   const others = (request.headers.get('cookie') || '').split(';').map(c => c.trim()).filter(c => c && !c.startsWith(`${ORG_COOKIE}=`));
   if (valid) others.push(`${ORG_COOKIE}=${org}`);

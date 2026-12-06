@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
 
     if (file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { error: 'El archivo excede el tamaño máximo de 5MB' },
+        { error: 'El archivo pesa más de 5 MB' },
         { status: 400 }
       );
     }
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     if (!['pdf', 'docx', 'doc', 'txt'].includes(extension || '')) {
       return NextResponse.json(
-        { error: 'Formato de archivo no soportado. Use PDF, DOCX o TXT.' },
+        { error: 'Ese formato no se puede leer. Usa PDF, Word (DOCX) o TXT.' },
         { status: 400 }
       );
     }
@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
 
     if (!content || content.trim().length < 50) {
       return NextResponse.json(
-        { error: 'No se pudo extraer suficiente texto del archivo. El archivo puede estar vacío, ser una imagen escaneada, o estar protegido.' },
+        { error: 'No encontramos texto suficiente en el archivo. Puede estar vacío, ser un escaneo o estar protegido.' },
         { status: 400 }
       );
     }
@@ -66,7 +66,7 @@ export async function POST(request: NextRequest) {
     }
     
     return NextResponse.json(
-      { error: 'No pudimos procesar este archivo. Intente copiar y pegar el texto en la pestaña "Pegar texto".' },
+      { error: 'No pudimos leer este archivo. Copia el texto y pégalo en la pestaña "Pegar texto".' },
       { status: 400 }
     );
   }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { DEFAULT_PROFILE, Profile, loadProfile } from '../../lib/profile';
+import { DEFAULT_PROFILE, Profile, loadProfile, PROFILE_EVENT } from '../../lib/profile';
 
 export function useProfile(): [Profile, boolean] {
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -10,9 +10,9 @@ export function useProfile(): [Profile, boolean] {
     const sync = () => setProfile(loadProfile());
     sync();
     setReady(true);
-    window.addEventListener('legop-profile', sync);
+    window.addEventListener(PROFILE_EVENT, sync);
     window.addEventListener('storage', sync);
-    return () => { window.removeEventListener('legop-profile', sync); window.removeEventListener('storage', sync); };
+    return () => { window.removeEventListener(PROFILE_EVENT, sync); window.removeEventListener('storage', sync); };
   }, []);
   return [profile, ready];
 }

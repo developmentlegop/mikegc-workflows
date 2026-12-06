@@ -72,12 +72,15 @@ export function isProfileSet(p: Profile): boolean {
   return Boolean(p.name || p.occupation || p.industry || p.notes || p.priorities.length);
 }
 
-export const PROFILE_KEY = 'legop.profile.v1';
+export const PROFILE_KEY = 'haus.profile.v1';
+/** Storage key used before the HAUS rebrand; read once so a saved profile is not lost. */
+const LEGACY_PROFILE_KEY = 'legop.profile.v1';
+export const PROFILE_EVENT = 'haus-profile';
 
 export function loadProfile(): Profile {
   if (typeof window === 'undefined') return DEFAULT_PROFILE;
   try {
-    const raw = window.localStorage.getItem(PROFILE_KEY);
+    const raw = window.localStorage.getItem(PROFILE_KEY) ?? window.localStorage.getItem(LEGACY_PROFILE_KEY);
     return raw ? sanitizeProfile(JSON.parse(raw)) : DEFAULT_PROFILE;
   } catch {
     return DEFAULT_PROFILE;
@@ -86,7 +89,7 @@ export function loadProfile(): Profile {
 
 export function saveProfile(p: Profile) {
   window.localStorage.setItem(PROFILE_KEY, JSON.stringify(sanitizeProfile(p)));
-  window.dispatchEvent(new Event('legop-profile'));
+  window.dispatchEvent(new Event(PROFILE_EVENT));
 }
 
 export const LENGTH_WORDS: Record<Profile['length'], number> = { breve: 450, estandar: 900, detallado: 1500 };

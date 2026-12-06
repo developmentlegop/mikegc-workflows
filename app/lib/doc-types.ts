@@ -27,7 +27,7 @@ export const DOC_TYPES: DocType[] = [
     id: 'arrendamiento',
     label: 'Arrendamiento (alquiler de inmueble)',
     keywords: ['arrendamiento', 'arrendatario', 'arrendante', 'arrendador', 'renta mensual', 'inquilino', 'alquiler'],
-    doubtful: ['reparaciones estructurales o mayores a cargo del inquilino', 'penalidades o recargos por mora desproporcionados', 'depósito cuya deducción decide solo una de las partes o un tercero vinculado a ella'],
+    doubtful: ['reparaciones estructurales o mayores, o todas las reparaciones, a cargo del inquilino', 'recargos por mora muy por encima del interés legal (por ejemplo, 5% mensual)', 'penalidad por terminación anticipada de varios meses de renta', 'depósito cuya deducción decide solo una de las partes o un tercero vinculado a ella'],
     parties: [
       { id: 'arrendatario', label: 'Arrendatario (inquilino)', hint: 'Usa el inmueble y paga la renta', aliases: ['arrendatario', 'inquilino'] },
       { id: 'arrendante', label: 'Arrendante (propietario)', hint: 'Es dueño del inmueble y cobra la renta', aliases: ['arrendante', 'arrendador', 'propietario'] },
@@ -145,22 +145,22 @@ export type PerspectiveCheck = { ok: true } | { ok: false; error: string };
 /** Server-side guard: the analysis never runs without a seat that fits the document. */
 export function validatePerspective(docTypeId: string, p: Perspective | null | undefined): PerspectiveCheck {
   const docType = getDocType(docTypeId);
-  if (!docType) return { ok: false, error: 'Indique qué tipo de documento es antes de continuar.' };
-  if (!p || !p.mode) return { ok: false, error: 'Indique desde qué posición lee este documento.' };
+  if (!docType) return { ok: false, error: 'Indica qué tipo de documento es antes de continuar.' };
+  if (!p || !p.mode) return { ok: false, error: 'Indica desde qué posición lees este documento.' };
   if (p.mode === 'neutral') return { ok: true };
   if (p.mode === 'other') {
     return p.customLabel && p.customLabel.trim().length >= 2
       ? { ok: true }
-      : { ok: false, error: 'Describa brevemente su posición frente al documento.' };
+      : { ok: false, error: 'Describe en pocas palabras tu posición frente al documento.' };
   }
   // party or advisor: needs a party that exists for this doc type (or a free label for "otro")
   if (docType.parties.length === 0) {
     return p.customLabel && p.customLabel.trim().length >= 2
       ? { ok: true }
-      : { ok: false, error: 'Indique cuál de las partes es usted (o su cliente).' };
+      : { ok: false, error: 'Indica cuál de las partes eres tú (o tu cliente).' };
   }
   if (!docType.parties.some(x => x.id === p.partyId)) {
-    return { ok: false, error: `Esa posición no aplica a un documento de tipo "${docType.label}". Elija una de las partes de este documento.` };
+    return { ok: false, error: `Esa posición no aplica a un documento de tipo "${docType.label}". Elige una de las partes de este documento.` };
   }
   return { ok: true };
 }

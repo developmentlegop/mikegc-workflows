@@ -5,7 +5,7 @@
 export interface Brand {
   slug: string;
   name: string;
-  /** Image URL or data: URL. Empty means the built-in LegOp mark. */
+  /** Image URL or data: URL. Empty means the built-in HAUS wordmark. */
   logoUrl: string;
   showNameWithLogo: boolean;
   primary: string; // buttons, links
@@ -16,23 +16,26 @@ export interface Brand {
   contactPhone: string;
   website: string;
   footerNote: string;
+  /** Company that owns the product, shown in the copyright line. Defaults to the brand name. */
+  legalName?: string;
   /** Hostnames that resolve to this tenant (custom domains). */
   domains?: string[];
 }
 
 export const DEFAULT_BRAND: Brand = {
-  slug: 'legop',
-  name: 'LegOp',
+  slug: 'haus',
+  name: 'HAUS',
   logoUrl: '',
   showNameWithLogo: true,
-  primary: '#2563EB',
-  dark: '#141A33',
-  accent: '#A9C0FF',
-  tagline: 'Operaciones legales y tecnología para despachos, departamentos jurídicos y equipos legales.',
+  primary: '#F0592A',
+  dark: '#2A1A14',
+  accent: '#86D3A3',
+  tagline: 'HAUS es el asistente legal y comercial para empresas que trabajan con abogados in-house y fraccionales.',
   contactEmail: 'info@thelegop.com',
   contactPhone: '',
-  website: 'https://thelegop.com',
-  footerNote: 'Proyectos en inglés o en español, en Estados Unidos y América Latina.',
+  website: 'https://inhaustech.com',
+  footerNote: '',
+  legalName: 'Legal Innovations Inc.',
 };
 
 /** Example second tenant, reachable with ?org=morales. Shows how a firm gets its own brand. */
@@ -54,8 +57,10 @@ export const TENANTS: Brand[] = [
   },
 ];
 
-export const ORG_COOKIE = 'legop_org';
-export const BRAND_OVERRIDE_KEY = 'legop.brand.override.v1';
+export const ORG_COOKIE = 'haus_org';
+export const BRAND_OVERRIDE_KEY = 'haus.brand.override.v1';
+/** Slugs that mean "the default brand" in ?org= links (legop kept so old demo links still work). */
+export const DEFAULT_SLUGS = ['haus', 'legop'];
 
 export function getTenant(slug: string | undefined | null): Brand {
   return TENANTS.find(t => t.slug === slug) || DEFAULT_BRAND;
@@ -87,6 +92,8 @@ export function sanitizeBrand(raw: any, base: Brand = DEFAULT_BRAND): Brand {
     contactPhone: typeof b.contactPhone === 'string' ? clip(b.contactPhone, 40) : base.contactPhone,
     website: typeof b.website === 'string' ? clip(b.website, 200) : base.website,
     footerNote: typeof b.footerNote === 'string' ? clip(b.footerNote, 300) : base.footerNote,
+    // A renamed brand (a firm's own) must not inherit the default company's copyright line.
+    legalName: typeof b.legalName === 'string' ? clip(b.legalName, 80) : clip(b.name, 60) && clip(b.name, 60) !== base.name ? '' : base.legalName,
   };
 }
 
@@ -102,7 +109,18 @@ function mix(a: [number, number, number], b: [number, number, number], t: number
 }
 
 const WHITE: [number, number, number] = [255, 255, 255];
+
+function luminance([r, g, b]: [number, number, number]): number {
+  const f = (c: number) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+}
+const contrast = (a: [number, number, number], b: [number, number, number]) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+};
 const BLACK: [number, number, number] = [0, 0, 0];
+/** HAUS paper: neutrals are mixed toward it so greys stay warm, whatever the tenant's dark colour. */
+const PAPER: [number, number, number] = [246, 242, 234];
 
 /** CSS custom properties (space-separated RGB, for Tailwind's <alpha-value>). */
 export function brandCssVars(b: Brand): Record<string, string> {
@@ -119,18 +137,20 @@ export function brandCssVars(b: Brand): Record<string, string> {
     '--brand-500': s(p),
     '--brand-600': s(mix(p, BLACK, 0.12)),
     '--brand-700': s(mix(p, BLACK, 0.25)),
-    '--ink-50': s(mix(d, WHITE, 0.95)),
-    '--ink-100': s(mix(d, WHITE, 0.9)),
-    '--ink-200': s(mix(d, WHITE, 0.78)),
-    '--ink-300': s(mix(d, WHITE, 0.6)),
-    '--ink-400': s(mix(d, WHITE, 0.45)),
-    '--ink-500': s(mix(d, WHITE, 0.3)),
-    '--ink-600': s(mix(d, WHITE, 0.15)),
-    '--ink-700': s(mix(d, WHITE, 0.08)),
-    '--ink-800': s(mix(d, WHITE, 0.04)),
+    '--ink-50': s(mix(d, PAPER, 0.95)),
+    '--ink-100': s(mix(d, PAPER, 0.9)),
+    '--ink-200': s(mix(d, PAPER, 0.78)),
+    '--ink-300': s(mix(d, PAPER, 0.6)),
+    '--ink-400': s(mix(d, PAPER, 0.45)),
+    '--ink-500': s(mix(d, PAPER, 0.3)),
+    '--ink-600': s(mix(d, PAPER, 0.15)),
+    '--ink-700': s(mix(d, PAPER, 0.08)),
+    '--ink-800': s(mix(d, PAPER, 0.04)),
     '--ink-900': s(d),
     '--ink-950': s(mix(d, BLACK, 0.3)),
     '--accent': s(a),
+    // Text on the primary colour: dark ink when it reads better than white (HAUS orange takes walnut text).
+    '--on-brand': s(contrast(p, WHITE) >= contrast(p, d) ? WHITE : d),
   };
 }
 

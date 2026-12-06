@@ -1,170 +1,211 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { SiteFooter, SiteHeader } from './components/site-chrome';
-import { useBrand } from './components/brand';
-import { DOC_TYPES } from '../lib/doc-types';
+import { CounselMark, useBrand } from './components/brand';
+import { CoverArt, HouseHero } from './components/house';
 
+/** One lease, three seats: what each party should see first. Clause numbers refer to the demo contract. */
 const READINGS = [
   {
-    seat: 'Si usted es el arrendatario',
-    points: [
-      'Salir antes de tiempo le cuesta seis meses de renta, aunque falten pocos meses.',
-      'Paga incluso reparaciones estructurales y la renta sube 8 % cada año sin tope.',
-      'Su depósito lo custodia la inmobiliaria y la deducción la decide ella sola.',
+    seat: 'Arrendatario', cover: 'bg-clay', art: 'arch' as const,
+    sub: 'Leído desde el lado de quien renta.',
+    rows: [
+      { risk: true, text: 'Salir antes de tiempo cuesta seis meses de renta, aunque falten pocos meses.', clause: '7' },
+      { risk: true, text: 'Paga reparaciones estructurales y la renta sube 8 % al año sin tope.', clause: '4 · 6.b' },
+      { risk: true, text: 'La inmobiliaria custodia el depósito y decide sola qué se descuenta.', clause: '5' },
+      { risk: false, text: 'El plazo de cinco años le da estabilidad para invertir en el local.', clause: '2' },
     ],
   },
   {
-    seat: 'Si usted es el propietario',
-    points: [
-      'Paga a la inmobiliaria un mes de comisión más 5 % de cada renta, también en las prórrogas.',
-      'La administradora no responde por nada: si cobra mal, el problema es suyo.',
-      'La prórroga automática le ata a un inquilino si olvida el aviso de 90 días.',
+    seat: 'Propietario', cover: 'bg-mint', art: 'people' as const,
+    sub: 'Leído desde el lado de quien es dueño.',
+    rows: [
+      { risk: true, text: 'Paga un mes de comisión más 5 % de cada renta, también en las prórrogas.', clause: '9' },
+      { risk: true, text: 'La administradora no responde si cobra mal o pierde el depósito.', clause: '9 · 5' },
+      { risk: true, text: 'La prórroga automática lo ata al inquilino si olvida el aviso de 90 días.', clause: '2' },
+      { risk: false, text: 'El fiador responde con su patrimonio personal por todo el contrato.', clause: 'Partes' },
     ],
   },
   {
-    seat: 'Si usted es la inmobiliaria',
-    points: [
-      'Custodia Q45,000 de un tercero sin reglas claras sobre cuenta ni intereses.',
-      'Su comisión depende de un mandato que no consta en este contrato.',
-      'Emitir el dictamen del depósito le expone a reclamos del inquilino.',
+    seat: 'Inmobiliaria', cover: 'bg-sky', art: 'bars' as const,
+    sub: 'Leído desde el lado de quien administra.',
+    rows: [
+      { risk: true, text: 'Custodia Q45,000 de un tercero sin reglas claras sobre cuenta ni intereses.', clause: '5' },
+      { risk: true, text: 'Su comisión depende de un mandato que no consta en este contrato.', clause: '9' },
+      { risk: true, text: 'Dictaminar sobre el depósito la expone a reclamos del inquilino.', clause: '5' },
+      { risk: false, text: 'La comisión mensual está pactada por escrito con el propietario.', clause: '9' },
     ],
   },
 ];
 
 const STEPS = [
-  { title: 'Elija el documento', text: 'Suba un PDF, Word o texto, pegue el contenido o use uno de los ejemplos.' },
-  { title: 'Indique su posición', text: 'Identificamos el tipo de documento y sus partes. Usted elige desde qué lado lo lee, o si lo revisa para un cliente.' },
-  { title: 'Reciba la revisión', text: 'Riesgos para usted, qué negociar, señales de alerta y plazos, con la cláusula de donde sale cada punto.' },
+  { rule: 'border-mint', title: 'Traes el contrato', text: 'Subes un PDF o Word, pegas el texto o usas uno de los ejemplos. HAUS identifica el tipo de documento y quién firma.' },
+  { rule: 'border-clay', title: 'Dices de qué lado estás', text: 'Inquilino o propietario, empresa o trabajador, o el abogado de alguno de ellos. Los riesgos se miden desde ahí.' },
+  { rule: 'border-sky', title: 'HAUS prepara el primer análisis', text: 'Cada hallazgo trae la cláusula exacta, la regla que no se cumple y una propuesta: aceptar, negociar o no firmar así.' },
+  { rule: 'border-signal', title: 'Tu abogado decide', text: 'Revisa cada punto con su criterio, marca su decisión y exporta la revisión para la negociación.' },
 ];
 
-const PRINCIPLES = [
-  { title: 'Su lado de la mesa', text: 'Cada riesgo se mide desde la parte que usted representa, no en abstracto.' },
-  { title: 'Su forma de trabajar', text: 'Tono formal o cercano, breve o detallado, técnico o sencillo. Usted lo define en su perfil.' },
-  { title: 'Con su marca', text: 'Despachos y equipos legales pueden ofrecerlo a sus clientes con su propio nombre, logo y colores.' },
-  { title: 'Confidencialidad', text: 'No guardamos sus documentos. Su perfil vive en su navegador.' },
+/** Where each kind of contract lives in the company. */
+const ROOMS: { room: string; tone: string; docs: string[]; counsel?: boolean }[] = [
+  { room: 'Ventas', tone: 'bg-linen', docs: ['Prestación de servicios'] },
+  { room: 'Compras', tone: 'bg-linen', docs: ['Compraventa'] },
+  { room: 'Finanzas', tone: 'bg-linen', docs: ['Arrendamiento', 'Préstamo o mutuo'] },
+  { room: 'Personas', tone: 'bg-linen', docs: ['Contrato de trabajo'] },
+  { room: 'Tecnología', tone: 'bg-linen', docs: ['Confidencialidad (NDA)'] },
+  { room: 'Legal', tone: 'bg-sky', docs: ['Cualquier otro acuerdo'], counsel: true },
 ];
 
 export default function Home() {
   const { brand } = useBrand();
+  const name = brand.name;
   return (
-    <main className="min-h-screen bg-white">
+    <>
       <SiteHeader />
-
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-ink-900">
-        <svg viewBox="0 0 48 48" aria-hidden="true" className="pointer-events-none absolute right-[-3rem] top-16 h-[440px] w-[440px] hidden lg:block">
-          <path d="M11 47 Q11 13 34 13" fill="none" stroke="rgb(var(--accent))" strokeWidth="7" strokeLinecap="round" />
-          <circle cx="38.5" cy="13" r="5" fill="none" stroke="rgb(var(--brand-500))" strokeWidth="1.2" />
-        </svg>
-        <div className="container-page relative py-20 sm:py-28">
-          <h1 className="max-w-3xl text-4xl sm:text-6xl font-semibold leading-[1.05] text-white">
-            Lea el contrato desde su lado de la mesa,
-            <span className="block text-accent">no desde el de la contraparte.</span>
-          </h1>
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-ink-200">
-            Un contrato no tiene los mismos riesgos para quien renta que para quien es dueño. Díganos quién es usted en el documento y le mostramos qué le expone, qué negociar y qué vigilar antes de firmar.
-          </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
-            <Link href="/analizar" className="inline-flex items-center gap-3 rounded-full bg-brand-500 py-2 pl-6 pr-2 font-semibold text-white hover:bg-brand-600 transition-colors">
-              Revisar un contrato
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white text-ink-900"><ArrowRight className="h-4 w-4" /></span>
-            </Link>
-            <a href="#como-funciona" className="rounded-full border border-white/30 px-6 py-3 font-semibold text-white hover:border-white/70 transition-colors">Cómo funciona</a>
-          </div>
-        </div>
-      </section>
-
-      {/* Same contract, three readings */}
-      <section className="py-20 sm:py-24">
-        <div className="container-page">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl sm:text-4xl font-semibold text-ink-900">El mismo contrato, tres lecturas distintas.</h2>
-            <p className="mt-4 text-ink-600">Un arrendamiento de local en Zona 10 con propietario, inquilino, inmobiliaria administradora y fiador. Esto es lo primero que cada uno debería ver.</p>
-          </div>
-          <div className="mt-10 grid gap-5 md:grid-cols-3">
-            {READINGS.map(r => (
-              <div key={r.seat} className="rounded-2xl bg-paper p-6">
-                <h3 className="text-lg font-semibold text-ink-900">{r.seat}</h3>
-                <ul className="mt-4 space-y-3">
-                  {r.points.map(p => (
-                    <li key={p} className="flex gap-3 text-sm leading-relaxed text-ink-700">
-                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />{p}
-                    </li>
-                  ))}
-                </ul>
+      <main id="contenido">
+        {/* Hero */}
+        <section className="pb-[72px] pt-6 sm:pt-10" aria-labelledby="hero-title">
+          <div className="container-page grid items-center gap-12 lg:grid-cols-2">
+            <div className="flex flex-col items-start gap-7">
+              <h1 id="hero-title" className="h1 max-w-[16ch]">Lee cada contrato desde tu lado de la mesa.</h1>
+              <p className="lead">
+                {name} revisa el contrato desde la parte que firma y te entrega un documento corto: la cláusula, la regla detrás de cada punto y lo que tu abogado tiene que decidir. Un arrendamiento no pesa igual para quien renta que para quien es dueño.
+              </p>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                <Link href="/analizar" className="btn rounded-full">Revisar un contrato</Link>
+                <a href="#como-funciona" className="text-link">Cómo funciona <span aria-hidden="true">→</span></a>
               </div>
-            ))}
+            </div>
+            <HouseHero />
           </div>
-          <Link href="/analizar" className="mt-8 inline-flex items-center gap-2 font-semibold text-brand-600 hover:text-brand-700">
-            Pruébelo con el ejemplo de arrendamiento <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
-      </section>
+        </section>
 
-      {/* How it works */}
-      <section id="como-funciona" className="scroll-mt-16 bg-paper py-20 sm:py-24">
-        <div className="container-page">
-          <h2 className="text-3xl sm:text-4xl font-semibold text-ink-900">Cómo funciona.</h2>
-          <ol className="mt-10 grid gap-5 md:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="rounded-2xl bg-white p-6 border border-ink-100">
-                <span className="text-sm font-semibold text-brand-600">Paso {i + 1}</span>
-                <h3 className="mt-2 text-xl font-semibold text-ink-900">{s.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-600">{s.text}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-12">
-            <h3 className="text-sm font-semibold text-ink-900">Documentos que revisamos</h3>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {DOC_TYPES.filter(d => d.id !== 'otro').map(d => (
-                <li key={d.id} className="rounded-full border border-ink-200 bg-white px-4 py-1.5 text-sm text-ink-700">{d.label}</li>
+        {/* Deliverable: the same lease, three readings */}
+        <section className="pb-24 pt-14 sm:pb-[120px]" aria-labelledby="lecturas">
+          <div className="container-page">
+            <div className="mb-12 grid items-end gap-6 lg:grid-cols-2 lg:gap-12">
+              <h2 id="lecturas" className="h2 max-w-[18ch]">El mismo contrato, tres revisiones distintas.</h2>
+              <p className="text-[1.05rem] leading-relaxed text-body lg:max-w-[52ch]">
+                Un arrendamiento de local en Zona 10 con propietario, inquilino, inmobiliaria y fiador. Cada revisión llega como un documento corto que tu abogado puede leer en dos minutos, con la cláusula detrás de cada punto.
+              </p>
+            </div>
+            <div className="relative -mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:px-0">
+              {READINGS.map(r => (
+                <article key={r.seat} className={`${r.cover} relative flex min-w-[86%] snap-start flex-col gap-[18px] overflow-hidden px-5 pt-5 sm:min-w-0 sm:px-6 sm:pt-6`}>
+                  <p className="flex justify-between gap-3 text-sm font-semibold"><span>Revisión de contrato</span><span>{r.seat}</span></p>
+                  <div className="flex flex-col gap-3 bg-white px-6 pb-6 pt-6 shadow-[0_1px_0_rgba(42,26,20,.08)]">
+                    <h3 className="text-[1.2rem] font-semibold leading-tight">Arrendamiento del local en Zona 10</h3>
+                    <p className="text-[.85rem] text-muted">{r.sub}</p>
+                    <ul className="mt-1">
+                      {r.rows.map(row => (
+                        <li key={row.text} className="grid grid-cols-[12px_1fr_auto] items-start gap-3 border-t border-rule py-3 text-[.92rem] leading-snug text-ink-900">
+                          <span className={`dot mt-[3px] ${row.risk ? 'bg-signal' : 'bg-mint'}`} aria-hidden="true" />
+                          <span><span className="sr-only">{row.risk ? 'Riesgo. ' : 'A favor. '}</span>{row.text}</span>
+                          <span className="clause pt-px text-muted">{row.clause}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <Link href="/analizar" className="text-link mt-1 text-[.92rem]">Revisarlo como {r.seat.toLowerCase()} <span aria-hidden="true">→</span></Link>
+                  </div>
+                  <CoverArt kind={r.art} />
+                </article>
               ))}
-              <li className="rounded-full border border-ink-200 bg-white px-4 py-1.5 text-sm text-ink-700">Y otros acuerdos</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      {/* Principles */}
-      <section className="py-20 sm:py-24">
-        <div className="container-page grid gap-10 lg:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 className="text-3xl sm:text-4xl font-semibold text-ink-900">Pensado por abogados, para quien firma.</h2>
-            <p className="mt-4 text-ink-600">Hemos estado de su lado de la mesa. Por eso cada revisión parte de la posición de quien la lee y de su forma de trabajar.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/perfil" className="rounded-full border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-900 hover:border-ink-400">Configurar mi perfil</Link>
-              <Link href="/ajustes/marca" className="rounded-full border border-ink-200 px-5 py-2.5 text-sm font-semibold text-ink-900 hover:border-ink-400">Usar con mi marca</Link>
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {PRINCIPLES.map(p => (
-              <div key={p.title} className="rounded-2xl bg-paper p-6">
-                <h3 className="text-lg font-semibold text-ink-900">{p.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-ink-600">{p.text}</p>
+        </section>
+
+        {/* How it works */}
+        <section id="como-funciona" className="on-dark scroll-mt-4 bg-ink-900 py-24 text-linen sm:py-[120px]" aria-labelledby="flujo">
+          <div className="container-page">
+            <h2 id="flujo" className="h2 mb-14 max-w-[20ch]">Así trabaja {name} con cada contrato.</h2>
+            <ol className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className={`flex flex-col gap-4 border-t-2 ${s.rule} pt-6`}>
+                  <span className="text-xl font-semibold text-linen">{i + 1}</span>
+                  <h3 className="text-[1.4rem] font-semibold leading-tight text-linen">{s.title}</h3>
+                  <p className="leading-relaxed text-sand">{s.text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* The house: where each contract lives */}
+        <section className="py-24 sm:py-[120px]" aria-labelledby="casa">
+          <div className="container-page grid items-center gap-14 lg:grid-cols-2">
+            <div className="flex flex-col gap-6">
+              <h2 id="casa" className="h2 max-w-[17ch]">Cada contrato ocupa su lugar dentro de la casa de tu empresa.</h2>
+              <p className="text-[1.1rem] leading-relaxed text-body lg:max-w-[50ch]">
+                {name} reconoce el tipo de documento y las partes que lo firman, y lo revisa con las reglas que aplican a ese cuarto de la casa. Si el contrato no encaja en ninguno, lo lee igual y te dice qué falta.
+              </p>
+              <ul className="checks">
+                <li>Detecta el tipo de documento y el nombre de cada parte.</li>
+                <li>Revisa también la posición de un asesor, un tercero o una lectura neutral.</li>
+                <li>Lee PDF, Word y texto pegado, en español.</li>
+              </ul>
+            </div>
+            <div aria-label="Tipos de contrato que revisa, ordenados por área de la empresa" role="group">
+              <svg viewBox="0 0 604 120" className="block h-auto w-full" aria-hidden="true"><path d="M302 0 L604 116 H534 L302 34 L70 116 H0 Z" fill="rgb(var(--brand-500))" /></svg>
+              <ul className="grid grid-cols-2 gap-1 bg-ink-900 p-1 sm:grid-cols-3">
+                {ROOMS.map(r => (
+                  <li key={r.room} className={`${r.tone} relative flex min-h-[148px] flex-col gap-2 p-4`}>
+                    <span className="font-semibold">{r.room}</span>
+                    {r.docs.map(d => <span key={d} className="text-[.9rem] leading-snug text-body">{d}</span>)}
+                    {r.counsel && <CounselMark className="absolute bottom-0 right-4 h-[50px] w-auto" color="#2A1A14" />}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* Lawyer decides */}
+        <section className="bg-paper py-24 sm:py-[120px]" aria-labelledby="decide">
+          <div className="container-page">
+            <div className="mb-12 grid items-end gap-6 lg:grid-cols-2 lg:gap-12">
+              <h2 id="decide" className="h2 max-w-[18ch]">{name} prepara el primer análisis y tu abogado toma la decisión final.</h2>
+              <p className="text-[1.05rem] leading-relaxed text-body lg:max-w-[52ch]">
+                Cada punto llega con su cláusula y la regla que lo respalda. Tu abogado lo lee con su propio criterio, marca qué aceptar, qué negociar y qué no firmar, y se lleva la revisión a la mesa.
+              </p>
+            </div>
+            <div className="grid border-t-2 border-ink-900 md:grid-cols-3">
+              {[
+                { t: 'Desde tu lado de la mesa', p: 'Un mismo contrato da riesgos distintos al inquilino y al propietario. Cada revisión parte de quién firma, o de a quién asesoras.', href: '/analizar', l: 'Revisar un contrato' },
+                { t: 'Con tu forma de trabajar', p: 'Tono formal o cercano, breve o detallado, técnico o sencillo, y lo que más te importa. Lo defines una vez en tu perfil.', href: '/perfil', l: 'Configurar mi perfil' },
+                { t: 'Con la marca de tu despacho', p: 'Despachos y equipos legales pueden ofrecer las revisiones a sus clientes con su propio nombre, logo y colores.', href: '/ajustes/marca', l: 'Usar con mi marca' },
+              ].map((c, i) => (
+                <div key={c.t} className={`flex flex-col gap-3 py-7 md:px-8 ${i === 0 ? 'md:pl-0' : 'border-t border-line md:border-l md:border-t-0'}`}>
+                  <h3 className="text-[1.25rem] font-semibold leading-tight">{c.t}</h3>
+                  <p className="leading-relaxed text-body">{c.p}</p>
+                  <Link href={c.href} className="text-link mt-auto pt-2 text-[.95rem]">{c.l} <span aria-hidden="true">→</span></Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="bg-signal py-20 sm:py-24" aria-labelledby="cta">
+          <div className="container-page grid items-start gap-10 lg:grid-cols-2">
+            <div className="flex flex-col gap-5">
+              <h2 id="cta" className="h2 max-w-[18ch] text-ink-900">Trae uno de tus contratos y míralo desde tu lado de la mesa.</h2>
+              <p className="max-w-[46ch] text-[1.05rem] text-ink-900">No guardamos tus documentos. Tu perfil y tu marca viven en este navegador.</p>
+            </div>
+            <div className="flex flex-col gap-5 bg-linen p-6 sm:p-8">
+              <ul className="checks">
+                <li>Elige un ejemplo o sube tu propio contrato.</li>
+                <li>Indica desde qué posición lo lees.</li>
+                <li>Recibe la revisión y llévasela a tu abogado.</li>
+              </ul>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-1">
+                <Link href="/analizar" className="btn btn-dark rounded-full">Revisar un contrato</Link>
+                {brand.contactEmail && <a href={`mailto:${brand.contactEmail}`} className="text-link">Escríbenos</a>}
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="bg-ink-900">
-        <div className="container-page grid gap-8 py-16 sm:py-20 md:grid-cols-2 md:items-center">
-          <h2 className="text-3xl sm:text-4xl font-semibold text-white">¿Tiene un contrato por firmar?</h2>
-          <div>
-            <p className="text-ink-200">Revíselo desde su posición antes de firmar. Si necesita una opinión formal, {brand.name} puede acompañarle.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/analizar" className="rounded-full bg-brand-500 px-6 py-3 font-semibold text-white hover:bg-brand-600">Revisar un contrato</Link>
-              {brand.contactEmail && <a href={`mailto:${brand.contactEmail}`} className="rounded-full border border-white/30 px-6 py-3 font-semibold text-white hover:border-white/70">Escríbanos</a>}
             </div>
           </div>
-        </div>
-      </section>
-
+        </section>
+      </main>
       <SiteFooter />
-    </main>
+    </>
   );
 }
