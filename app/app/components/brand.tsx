@@ -61,8 +61,8 @@ export function useBrand(): BrandState {
  * HAUS wordmark. The A is a gable with a door; the legs assemble on first paint and part on hover.
  * Paths match the wordmark on inhaustech.com (plain SVG); colours follow the active brand.
  */
-export function HausWordmark({ className = 'h-7 w-auto', inverted = true, animate = false, title }: { className?: string; inverted?: boolean; animate?: boolean; title?: string }) {
-  const ink = inverted ? '#EFE8DA' : '#231915';
+export function HausWordmark({ className = 'h-7 w-auto', inverted = false, animate = false, title }: { className?: string; inverted?: boolean; animate?: boolean; title?: string }) {
+  const ink = inverted ? '#EDE7DA' : 'rgb(var(--ink-900))';
   const gable = 'rgb(var(--brand-500))';
   return (
     <svg viewBox="0 0 2920 810" className={`wm ${animate ? 'wm-anim' : ''} ${className}`} style={{ overflow: 'visible' }} role={title ? 'img' : undefined} aria-label={title} aria-hidden={title ? undefined : true} focusable="false">
@@ -93,22 +93,20 @@ export function CounselMark({ className = 'h-6 w-auto', color = 'currentColor', 
   );
 }
 
-export function BrandLogo({ brand, inverted = true, size = 'md', animate = false }: { brand: Brand; inverted?: boolean; size?: 'sm' | 'md'; animate?: boolean }) {
+export function BrandLogo({ brand, inverted = false, size = 'md', animate = false }: { brand: Brand; inverted?: boolean; size?: 'sm' | 'md'; animate?: boolean }) {
+  const h = size === 'sm' ? 'h-7' : 'h-9';
   const isHaus = !brand.logoUrl && brand.name === 'HAUS';
   if (isHaus) return <HausWordmark className={size === 'sm' ? 'h-6 w-auto' : 'h-7 w-auto'} inverted={inverted} animate={animate} title="HAUS" />;
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {brand.logoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        // On the night a tenant logo sits on a small cream plate, so a dark logo stays legible.
-        <span className={inverted ? 'inline-flex items-center rounded-lg bg-cream px-2 py-1' : 'inline-flex'}>
-          <img src={brand.logoUrl} alt={brand.showNameWithLogo ? '' : brand.name} className={`${size === 'sm' ? 'h-6' : 'h-7'} w-auto max-w-[150px] object-contain`} />
-        </span>
+        <img src={brand.logoUrl} alt={brand.showNameWithLogo ? '' : brand.name} className={`${h} w-auto max-w-[160px] object-contain`} />
       ) : (
-        <CounselMark className={`${size === 'sm' ? 'h-6' : 'h-7'} w-auto`} color={inverted ? '#EFE8DA' : '#231915'} />
+        <CounselMark className={`${size === 'sm' ? 'h-6' : 'h-7'} w-auto`} color={inverted ? '#EDE7DA' : 'rgb(var(--ink-900))'} />
       )}
       {(brand.showNameWithLogo || !brand.logoUrl) && (
-        <span className={`${size === 'sm' ? 'text-lg' : 'text-[22px]'} truncate font-bold tracking-tight ${inverted ? 'text-cream' : 'text-walnut'}`}>{brand.name}</span>
+        <span className={`${size === 'sm' ? 'text-lg' : 'text-[22px]'} truncate font-bold tracking-tight ${inverted ? 'text-linen' : 'text-ink-900'}`}>{brand.name}</span>
       )}
     </span>
   );

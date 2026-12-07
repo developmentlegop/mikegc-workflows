@@ -165,14 +165,13 @@ export function validatePerspective(docTypeId: string, p: Perspective | null | u
   return { ok: true };
 }
 
-export interface DetectedParty { partyId: string | null; name: string; defined_as?: string | null; clause_ref?: string | null; quote?: string | null; }
+export interface DetectedParty { partyId: string | null; name: string; }
 export interface Detection {
   docTypeId: string;
   confidence: 'alta' | 'media' | 'baja';
   isLegalDocument: boolean;
   title?: string;
   parties: DetectedParty[];
-  snapshot?: import('./review').Snapshot;
   source: 'local' | 'model';
 }
 

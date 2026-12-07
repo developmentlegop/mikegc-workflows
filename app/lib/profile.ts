@@ -101,11 +101,3 @@ export function styleSummary(p: Profile): string[] {
     p.language === 'tecnico' ? 'Lenguaje técnico' : 'Lenguaje sencillo',
   ];
 }
-
-/** Quick starting points, used on the entry screen and in the profile page. */
-export const PROFILE_PRESETS: { label: string; hint: string; p: Partial<Profile> }[] = [
-  { label: 'Abogado(a)', hint: 'Técnico, detallado', p: { occupation: 'Abogado(a) en ejercicio', tone: 'formal', language: 'tecnico', length: 'detallado', riskStance: 'conservador' } },
-  { label: 'Empresario(a)', hint: 'Sencillo, al grano', p: { occupation: 'Empresario(a) o dueño(a) de negocio', tone: 'cercano', language: 'sencillo', length: 'breve', riskStance: 'comercial' } },
-  { label: 'Agente inmobiliario', hint: 'Sencillo, estándar', p: { occupation: 'Agente inmobiliario o corredor', tone: 'cercano', language: 'sencillo', length: 'estandar', riskStance: 'equilibrado' } },
-  { label: 'Persona que firma', hint: 'Sin jerga, con el porqué', p: { occupation: 'Persona particular', tone: 'cercano', language: 'sencillo', length: 'detallado', riskStance: 'conservador' } },
-];

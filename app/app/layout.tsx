@@ -1,13 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import { cookies, headers } from 'next/headers';
 import { Instrument_Sans } from 'next/font/google';
-import './haus-ui.css';
 import './globals.css';
-import { ORG_COOKIE, cssVarsText, getTenant, tenantForHost } from '../lib/brand';
-import { BRAND_OVERRIDE_KEY } from '../lib/brand';
+import { BRAND_OVERRIDE_KEY, ORG_COOKIE, cssVarsText, getTenant, tenantForHost } from '../lib/brand';
 import { BrandProvider } from './components/brand';
 
-// Instrument Sans is the typeface of inhaustech.com and of the mockups. next/font self-hosts it.
+// Instrument Sans is the typeface inhaustech.com ships; next/font self-hosts it at build time.
 const haus = Instrument_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-haus', display: 'swap' });
 
 function activeTenant() {
@@ -24,33 +22,39 @@ function requestOrigin(): URL | undefined {
 }
 
 export function generateMetadata(): Metadata {
-  const title = 'HAUS · Centro de operaciones legales';
-  const description = 'Revisa contratos desde tu lado de la mesa, con tu playbook y con la cita de cada cláusula. Tu equipo legal decide.';
+  const t = activeTenant();
+  const isDefault = t.slug === 'haus';
+  const title = `${t.name} · Revisión de contratos`;
+  const description = isDefault
+    ? 'HAUS revisa tu contrato desde tu lado de la mesa: la cláusula, la regla detrás de cada punto y lo que tu abogado debe decidir.'
+    : `Revisión preliminar de contratos de ${t.name}, desde el lado de quien firma.`;
   return {
     metadataBase: requestOrigin(),
     title,
     description,
-    icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
-    openGraph: { title, description, siteName: 'HAUS', locale: 'es_GT', type: 'website', images: [{ url: '/og.png', width: 1200, height: 630, alt: 'HAUS' }] },
-    twitter: { card: 'summary_large_image', title, description, images: ['/og.png'] },
+    icons: t.logoUrl ? { icon: t.logoUrl } : { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
+    openGraph: {
+      title, description, siteName: t.name, locale: 'es_GT', type: 'website',
+      ...(isDefault ? { images: [{ url: '/og.png', width: 1200, height: 630, alt: 'HAUS · Revisión de contratos' }] } : {}),
+    },
+    twitter: isDefault ? { card: 'summary_large_image', title, description, images: ['/og.png'] } : undefined,
   };
 }
 
-export const viewport: Viewport = { themeColor: '#10241F', colorScheme: 'light' };
+export const viewport: Viewport = { themeColor: '#EDE7DA' };
 
 // Applies a brand saved in this browser before first paint, so there is no flash of the default colours.
 const overrideScript = `try{var b=localStorage.getItem('${BRAND_OVERRIDE_KEY}:css');if(b){b.split(';').forEach(function(p){var i=p.indexOf(':');if(i>0)document.documentElement.style.setProperty(p.slice(0,i),p.slice(i+1))})}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const tenant = activeTenant();
-  const vars = Object.fromEntries(cssVarsText(tenant).split(';').filter(p => p.includes(':')).map(p => p.split(':')));
   return (
-    <html lang="es" className={haus.variable} style={vars as any}>
+    <html lang="es" className={haus.variable} style={Object.fromEntries(cssVarsText(tenant).split(';').filter(p => p.includes(':')).map(p => p.split(':'))) as any}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: overrideScript }} />
       </head>
-      <body className="haus">
-        <a href="#contenido" className="skip focus:top-3">Saltar al contenido</a>
+      <body className="min-h-screen font-sans">
+        <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-ink-900 focus:px-4 focus:py-3 focus:font-semibold focus:text-linen">Saltar al contenido</a>
         <BrandProvider tenant={tenant}>{children}</BrandProvider>
       </body>
     </html>
