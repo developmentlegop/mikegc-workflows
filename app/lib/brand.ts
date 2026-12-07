@@ -39,24 +39,9 @@ export const DEFAULT_BRAND: Brand = {
   legalName: 'Legal Innovations Inc.',
 };
 
-/** Example second workspace, reachable with ?org=morales. Shows how another company gets its own colours. */
-export const TENANTS: Brand[] = [
-  DEFAULT_BRAND,
-  {
-    slug: 'morales',
-    name: 'Morales & Asociados',
-    logoUrl: '/tenants/morales.svg',
-    showNameWithLogo: true,
-    primary: '#0F766E',
-    dark: '#1C2B28',
-    accent: '#E7C873',
-    tagline: 'Empresa de ejemplo',
-    contactEmail: '',
-    contactPhone: '',
-    website: '',
-    footerNote: '',
-  },
-];
+/** Workspaces versioned with the code. Only the default for now; a client's workspace is added here
+ * (with its own slug, colours and optional custom domains). Unknown ?org= slugs fall back to the default. */
+export const TENANTS: Brand[] = [DEFAULT_BRAND];
 
 export const ORG_COOKIE = 'haus_org';
 export const BRAND_OVERRIDE_KEY = 'haus.brand.override.v1';

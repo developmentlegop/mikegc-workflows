@@ -33,6 +33,8 @@ function Workspace() {
   const { brand } = useBrand();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // The switcher only makes sense with more than one workspace configured.
+  const multi = TENANTS.length > 1;
   useEffect(() => {
     if (!open) return;
     const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
@@ -42,15 +44,15 @@ function Workspace() {
   }, [open]);
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <button type="button" className="ws" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(o => !o)}>
+      <button type="button" className="ws" aria-haspopup={multi ? 'true' : undefined} aria-expanded={multi ? open : undefined} onClick={() => multi && setOpen(o => !o)} style={multi ? undefined : { cursor: 'default' }}>
         <span className="ws-logo" style={{ background: brand.logoUrl ? 'transparent' : 'var(--brand)', color: 'var(--brand-ink)' }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {brand.logoUrl ? <img src={brand.logoUrl} alt="" width={32} height={32} /> : <span style={{ fontWeight: 700, fontSize: 13 }}>{initials(brand.name)}</span>}
         </span>
         <span className="ws-name">{brand.name}<small>Legal · {brand.tagline || 'Espacio de trabajo'}</small></span>
-        <ChevronDown className="i i-sm" aria-hidden />
+        {multi && <ChevronDown className="i i-sm" aria-hidden />}
       </button>
-      {open && (
+      {multi && open && (
         <div className="card" style={{ position: 'absolute', top: 'calc(100% + 6px)', left: 0, right: 0, zIndex: 40, padding: 6, color: 'var(--ink)' }}>
           <p className="t-small" style={{ padding: '6px 10px' }}>Cambiar de espacio</p>
           {TENANTS.map(t => (
