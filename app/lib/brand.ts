@@ -22,23 +22,24 @@ export interface Brand {
   domains?: string[];
 }
 
+/** Default workspace: Altamira Pagos, the fictional example company of Mau's mockups. */
 export const DEFAULT_BRAND: Brand = {
   slug: 'haus',
-  name: 'HAUS',
+  name: 'Altamira Pagos',
   logoUrl: '',
   showNameWithLogo: true,
-  primary: '#F0592A',
-  dark: '#2A1A14',
-  accent: '#86D3A3',
-  tagline: 'HAUS es el asistente legal y comercial para empresas que trabajan con abogados in-house y fraccionales.',
-  contactEmail: 'info@thelegop.com',
+  primary: '#0F5E4C',
+  dark: '#10241F',
+  accent: '#B9D3CB',
+  tagline: 'Empresa de ejemplo',
+  contactEmail: '',
   contactPhone: '',
-  website: 'https://inhaustech.com',
+  website: '',
   footerNote: '',
   legalName: 'Legal Innovations Inc.',
 };
 
-/** Example second tenant, reachable with ?org=morales. Shows how a firm gets its own brand. */
+/** Example second workspace, reachable with ?org=morales. Shows how another company gets its own colours. */
 export const TENANTS: Brand[] = [
   DEFAULT_BRAND,
   {
@@ -49,11 +50,11 @@ export const TENANTS: Brand[] = [
     primary: '#0F766E',
     dark: '#1C2B28',
     accent: '#E7C873',
-    tagline: 'Abogados corporativos e inmobiliarios en Ciudad de Guatemala.',
-    contactEmail: 'contacto@moralesasociados.example',
-    contactPhone: '+502 2200 0000',
+    tagline: 'Empresa de ejemplo',
+    contactEmail: '',
+    contactPhone: '',
     website: '',
-    footerNote: 'Revisión preliminar. Para una opinión formal, agende una consulta con nuestro equipo.',
+    footerNote: '',
   },
 ];
 
@@ -119,38 +120,40 @@ const contrast = (a: [number, number, number], b: [number, number, number]) => {
   return (x + 0.05) / (y + 0.05);
 };
 const BLACK: [number, number, number] = [0, 0, 0];
-/** HAUS paper: neutrals are mixed toward it so greys stay warm, whatever the tenant's dark colour. */
-const PAPER: [number, number, number] = [246, 242, 234];
 
-/** CSS custom properties (space-separated RGB, for Tailwind's <alpha-value>). */
+const hex = (c: [number, number, number]) => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+
+/** Darkens a colour until it reaches the contrast asked for against a background. */
+function darkenUntil(c: [number, number, number], bg: [number, number, number], ratio: number): [number, number, number] {
+  for (let t = 0; t <= 1.0001; t += 0.05) { const m = mix(c, BLACK, t); if (contrast(m, bg) >= ratio) return m; }
+  return BLACK;
+}
+
+/**
+ * Workspace theme as the CSS variables of haus-ui.css (spec 01 §3, deriveTheme). Only brand tokens change.
+ * Meaning colours (ok, warn, bad, info) are fixed in haus-ui.css and never take the company colour.
+ */
 export function brandCssVars(b: Brand): Record<string, string> {
   const p = hexToRgb(b.primary);
   const d = hexToRgb(b.dark);
-  const a = hexToRgb(b.accent);
-  const s = (c: [number, number, number]) => c.join(' ');
+  const surface = mix(d, WHITE, 0.955);
+  const brand = darkenUntil(p, WHITE, 3.2);
+  const ink = darkenUntil(mix(d, BLACK, 0.1), surface, 12);
   return {
-    '--brand-50': s(mix(p, WHITE, 0.94)),
-    '--brand-100': s(mix(p, WHITE, 0.87)),
-    '--brand-200': s(mix(p, WHITE, 0.72)),
-    '--brand-300': s(mix(p, WHITE, 0.5)),
-    '--brand-400': s(mix(p, WHITE, 0.25)),
-    '--brand-500': s(p),
-    '--brand-600': s(mix(p, BLACK, 0.12)),
-    '--brand-700': s(mix(p, BLACK, 0.25)),
-    '--ink-50': s(mix(d, PAPER, 0.95)),
-    '--ink-100': s(mix(d, PAPER, 0.9)),
-    '--ink-200': s(mix(d, PAPER, 0.78)),
-    '--ink-300': s(mix(d, PAPER, 0.6)),
-    '--ink-400': s(mix(d, PAPER, 0.45)),
-    '--ink-500': s(mix(d, PAPER, 0.3)),
-    '--ink-600': s(mix(d, PAPER, 0.15)),
-    '--ink-700': s(mix(d, PAPER, 0.08)),
-    '--ink-800': s(mix(d, PAPER, 0.04)),
-    '--ink-900': s(d),
-    '--ink-950': s(mix(d, BLACK, 0.3)),
-    '--accent': s(a),
-    // Text on the primary colour: dark ink when it reads better than white (HAUS orange takes walnut text).
-    '--on-brand': s(contrast(p, WHITE) >= contrast(p, d) ? WHITE : d),
+    '--brand': hex(brand),
+    '--brand-ink': contrast(brand, WHITE) >= 4.5 ? '#FFFFFF' : hex(ink),
+    '--brand-strong': hex(d),
+    '--brand-soft': hex(mix(p, WHITE, 0.89)),
+    '--brand-line': hex(mix(p, WHITE, 0.7)),
+    '--on-strong': contrast(d, WHITE) >= 4.5 ? '#FFFFFF' : hex(ink),
+    '--on-strong-2': contrast(d, WHITE) >= 4.5 ? hex(mix(d, WHITE, 0.72)) : hex(mix(ink, WHITE, 0.25)),
+    '--ink': hex(ink),
+    '--ink-2': hex(darkenUntil(mix(d, WHITE, 0.18), surface, 7.5)),
+    '--muted': hex(darkenUntil(mix(d, WHITE, 0.38), surface, 4.8)),
+    '--surface': hex(surface),
+    '--surface-2': hex(mix(d, WHITE, 0.93)),
+    '--line': hex(mix(d, WHITE, 0.82)),
+    '--line-soft': hex(mix(d, WHITE, 0.89)),
   };
 }
 

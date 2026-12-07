@@ -2,208 +2,59 @@
 @tailwind components;
 @tailwind utilities;
 
-/* HAUS defaults; overwritten at runtime by the active brand (see lib/brand.ts). */
-:root {
-  --brand-50: 254 245 242; --brand-100: 253 233 227; --brand-200: 251 209 195; --brand-300: 248 172 149; --brand-400: 244 131 95;
-  --brand-500: 240 89 42; --brand-600: 211 78 37; --brand-700: 180 67 32;
-  --ink-50: 236 231 223; --ink-100: 226 220 213; --ink-200: 201 194 187; --ink-300: 164 156 148; --ink-400: 134 123 116;
-  --ink-500: 103 91 84; --ink-600: 73 58 52; --ink-700: 58 43 37; --ink-800: 50 35 29; --ink-900: 42 26 20; --ink-950: 29 18 14;
-  --accent: 134 211 163; --on-brand: 42 26 20;
+/* haus-ui.css is imported in layout.tsx. These are the few additions the demo needs on top of it. */
+:root { --font: var(--font-haus), "Instrument Sans", "Helvetica Neue", Arial, sans-serif; }
+html, body { background: var(--surface); }
+body { margin: 0; }
+h1, h2, h3, p { margin: 0; }
+.t-h1 { font-size: clamp(26px, 2.6vw, 34px); line-height: 1.12; font-weight: 600; letter-spacing: -0.018em; color: var(--ink); }
+.t-h2 { font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.t-h3 { font-size: 17px; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.haus :focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.haus button { font: inherit; }
+.haus button:disabled { cursor: not-allowed; opacity: .55; }
+
+/* shell: the sidebar stays in view on desktop */
+@media (min-width: 761px) {
+  .side { position: sticky; top: 0; height: 100vh; overflow-y: auto; max-width: 264px; }
 }
+.nav-item.soon { color: var(--on-strong-2) !important; }
+.nav-item .soon-tag { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--on-strong-2); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 1px 8px; }
+@media (max-width: 760px) { .nav-item.soon { display: none; } }
 
-@layer base {
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  body {
-    @apply bg-linen text-ink-900;
-    font-size: 17px; line-height: 1.55; text-rendering: optimizeLegibility;
-    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
-  }
-  @media (max-width: 640px) { body { font-size: 16px; } }
-  h1, h2, h3 { font-weight: 600; text-wrap: balance; }
-  p { text-wrap: pretty; }
-  a { text-underline-offset: 3px; }
-  ::selection { background-color: #FBE3D8; color: #2A1A14; }
-  :focus-visible { outline: 3px solid rgb(var(--ink-900)); outline-offset: 3px; }
-  .on-dark :focus-visible { outline-color: #EDE7DA; }
-}
+/* confirmation sentence: each token is a native select that reads as part of the sentence */
+.token { appearance: none; -webkit-appearance: none; font: 600 inherit/1.3 var(--font); font-size: inherit; color: var(--ink); background: var(--card); border: 0; border-bottom: 2px solid var(--ink); border-radius: 8px 8px 0 0; padding: 2px 26px 2px 6px; cursor: pointer; max-width: 100%;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 13px) 55%, calc(100% - 8px) 55%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+.token:hover { background-color: var(--brand-soft); }
 
-@layer components {
-  .container-page { @apply mx-auto w-full max-w-wrap px-5 sm:px-10; }
-
-  /* Type */
-  .h1 { font-size: clamp(2.5rem, 4.3vw, 4.6rem); line-height: 1.06; letter-spacing: -.018em; }
-  .h1-page { font-size: clamp(2.3rem, 4.4vw, 4.4rem); line-height: 1.05; letter-spacing: -.02em; }
-  .h2 { font-size: clamp(2rem, 3.6vw, 3.5rem); line-height: 1.1; letter-spacing: -.015em; }
-  .h3 { font-size: clamp(1.25rem, 1.6vw, 1.5rem); line-height: 1.2; }
-  .lead { font-size: clamp(1.1rem, 1.4vw, 1.3rem); line-height: 1.5; @apply text-body; max-width: 52ch; }
-  .eyebrow { @apply text-sm font-semibold text-muted; }
-  /* One type scale (about 1.25), used by the app screens */
-  .t-display { font-size: clamp(2.75rem, 5vw, 4.75rem); line-height: 1.02; letter-spacing: -.025em; font-weight: 600; }
-  .t-h1 { font-size: clamp(2rem, 3.2vw, 3rem); line-height: 1.06; letter-spacing: -.02em; font-weight: 600; }
-  .t-h2 { font-size: clamp(1.6rem, 2.4vw, 2.25rem); line-height: 1.12; letter-spacing: -.015em; font-weight: 600; }
-  .t-h3 { font-size: 1.375rem; line-height: 1.25; letter-spacing: -.01em; font-weight: 600; }
-  .t-h4 { font-size: 1.1875rem; line-height: 1.35; letter-spacing: -.005em; font-weight: 600; }
-  .t-body { font-size: 1.0625rem; line-height: 1.6; }
-  .t-small { font-size: .9375rem; line-height: 1.5; }
-  .t-micro { font-size: .8125rem; line-height: 1.45; }
-  .kbd { @apply inline-flex min-w-[1.4rem] items-center justify-center border border-line bg-white px-1 font-mono text-[.75rem] text-ink-900; }
-  .clause { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8125rem; letter-spacing: -.01em; }
-
-  /* Buttons: pills, orange with walnut text; hover goes walnut. */
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border-2 border-brand-500 bg-brand-500 font-semibold text-on-brand
-      transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-45;
-    min-height: 48px; padding: 12px 26px; font-size: 1rem; line-height: 1.2;
-  }
-  .btn:not(:disabled):hover { @apply border-ink-900 bg-ink-900 text-linen; }
-  .btn-sm { min-height: 40px; padding: 8px 18px; font-size: .9375rem; }
-  .btn-dark { @apply border-ink-900 bg-ink-900 text-linen; }
-  .btn-dark:not(:disabled):hover { @apply border-brand-500 bg-brand-500 text-on-brand; }
-  .btn-outline { @apply border-ink-900 bg-transparent text-ink-900; border-width: 1.5px; }
-  .btn-outline:not(:disabled):hover { @apply bg-ink-900 text-linen; }
-  .btn-light { @apply border-linen bg-linen text-ink-900; }
-  .text-link { @apply font-semibold text-ink-900 underline decoration-[1.5px] underline-offset-4 hover:text-signal-deep; }
-
-  /* Panels and tags, as on inhaustech.com */
-  .panel { @apply border border-line bg-paper; }
-  .panel-head { @apply flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4 text-sm; }
-  .pill { @apply inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[.8rem] font-semibold leading-none text-ink-900; }
-  .pill-high { @apply bg-alarm text-white; }
-  .pill-risk { @apply bg-signal; }
-  .pill-mid { @apply bg-clay; }
-  .pill-ok { @apply bg-mint; }
-  .pill-neutral { @apply bg-linen; box-shadow: inset 0 0 0 1px #CDBFAE; }
-  .dot { @apply inline-block h-3 w-3 shrink-0 rounded-full; }
-  .checks { @apply flex flex-col gap-3; }
-  .checks > li { @apply grid gap-3 text-body; grid-template-columns: 12px 1fr; }
-  .checks > li::before { content: ""; width: 10px; height: 10px; margin-top: .55em; background: #86D3A3; box-shadow: inset 0 0 0 1px #2A1A14; }
-
-  /* Forms */
-  .field-label { @apply mb-1.5 block text-[.95rem] font-semibold text-ink-900; }
-  .field-input {
-    @apply w-full border-[1.5px] border-ink-900 bg-white px-3.5 text-base text-ink-900 placeholder:text-ink-400;
-    border-radius: 0; min-height: 48px; padding-top: 11px; padding-bottom: 11px;
-  }
-  .field-input:focus-visible { outline: 3px solid rgb(var(--ink-900)); outline-offset: 2px; }
-  select.field-input { appearance: none; padding-right: 2.5rem;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%232A1A14' stroke-width='2'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 14px center; }
-
-  /* Choice tiles (seat, workflow, tone): square, walnut ring when chosen. */
-  .choice { @apply relative border border-line bg-white p-4 text-left transition-colors hover:border-ink-900; }
-  .choice[aria-checked="true"], .choice[aria-pressed="true"] { @apply border-ink-900 bg-white; box-shadow: inset 0 0 0 1px rgb(var(--ink-900)), inset 4px 0 0 rgb(var(--brand-500)); }
-
-  /* The report body: Markdown sections rendered as a short document. */
-  .report { @apply text-body; font-size: 1rem; line-height: 1.6; }
-  .report h2 { @apply mt-12 mb-4 border-t-2 border-ink-900 pt-4 text-[1.35rem] font-semibold leading-tight text-ink-900; }
-  .report h2:first-child { @apply mt-0; }
-  .report h3 { @apply mt-6 mb-2 text-base font-semibold text-ink-900; }
-  .report p { @apply my-3; }
-  .report ul, .report ol { @apply my-3 flex flex-col gap-2.5 pl-0; list-style: none; }
-  .report ul > li { @apply relative pl-6; }
-  .report ul > li::before { content: ""; position: absolute; left: 0; top: .6em; width: 10px; height: 2px; background: rgb(var(--ink-900)); }
-  .report ol { counter-reset: n; }
-  .report ol:not(.findings) > li { @apply relative pl-8; counter-increment: n; }
-  .report ol:not(.findings) > li::before { content: counter(n); position: absolute; left: 0; top: 0; @apply font-semibold text-signal-deep; }
-  .report strong { @apply font-semibold text-ink-900; }
-  .report em { @apply not-italic text-muted; }
-  .report blockquote { @apply my-4 border-l-2 border-clay bg-paper px-4 py-3 text-ink-900; }
-  .report code { @apply bg-[#FBE3D8] px-1 text-[.9em] text-ink-900; }
-  .report a { @apply text-link; }
-  .report table { @apply w-full border-collapse text-[.95rem]; }
-  .report th { @apply border-b border-line px-4 py-3 text-left align-bottom text-[.8rem] font-medium text-muted; }
-  .report td { @apply border-b border-rule px-4 py-3.5 align-top text-body; }
-  .report tr:last-child td { @apply border-b-0; }
-  .report td:first-child { @apply font-semibold text-ink-900; }
-  .report-table { @apply my-5 overflow-x-auto border border-line bg-white; }
-  @media screen and (max-width: 639px) {
-    .report .report-table { @apply overflow-visible border-0 bg-transparent; }
-    .report .report-table thead { @apply sr-only; }
-    .report .report-table table, .report .report-table tbody, .report .report-table tr, .report .report-table td { @apply block w-full; }
-    .report .report-table tr { @apply mb-3 border border-line bg-white px-4 py-2; }
-    .report .report-table td { @apply border-0 px-0 py-1.5; }
-    .report .report-table td[data-label]:not([data-label=""])::before { content: attr(data-label); @apply mb-0.5 block text-[.75rem] font-medium text-muted; }
-  }
-}
-
-/* ---------- HAUS wordmark: the gable A assembles once, the door opens. ---------- */
-.wm-l, .wm-r, .wm-legL, .wm-legR, .wm-door { transform-box: fill-box; }
-.wm-l, .wm-r { transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
-.wm-l, .wm-legL { transform-origin: 0% 100%; }
-.wm-r, .wm-legR { transform-origin: 100% 100%; }
-.wm-door { transform-origin: 50% 100%; }
-@media (prefers-reduced-motion: no-preference) {
-  .wm-anim .wm-legL { animation: wmLegL 1s cubic-bezier(.2,.8,.2,1) .25s both; }
-  .wm-anim .wm-legR { animation: wmLegR 1s cubic-bezier(.2,.8,.2,1) .25s both; }
-  .wm-anim .wm-door { animation: wmDoor .45s cubic-bezier(.3,1.5,.5,1) 1.1s both; }
-  a:hover > .wm .wm-l, a:focus-visible > .wm .wm-l { transform: translateX(-10%) rotate(-6deg); }
-  a:hover > .wm .wm-r, a:focus-visible > .wm .wm-r { transform: translateX(10%) rotate(6deg); }
-}
-@keyframes wmLegL { from { transform: translateX(-70%) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes wmLegR { from { transform: translateX(70%) rotate(14deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes wmDoor { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-
-/* ---------- Home: one contract, read from three rooms of the house ---------- */
-.hz-room, .hz-roof, .hz-doc, .hz-tag, .hz-seat { transform-box: fill-box; }
-.hz-doc, .hz-tag { opacity: 0; }
-.hz-count span { grid-area: 1 / 1; opacity: 0; }
-.hz-count .hz-c3 { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  .hz.is-on .hz-roof { transform-origin: 50% 100%; animation: hzRoof .8s cubic-bezier(.2,.8,.2,1) .6s both; }
-  .hz.is-on .hz-doc { animation: hzDoc 10s ease-in-out 1.5s infinite both; }
-  .hz.is-on .hz-t1 { animation: hzT1 10s ease 1.5s infinite both; }
-  .hz.is-on .hz-t2 { animation: hzT2 10s ease 1.5s infinite both; }
-  .hz.is-on .hz-t3 { animation: hzT3 10s ease 1.5s infinite both; }
-  .hz.is-on .hz-c0 { animation: hzC0 10s steps(1) 1.5s infinite both; }
-  .hz.is-on .hz-c1 { animation: hzC1 10s steps(1) 1.5s infinite both; }
-  .hz.is-on .hz-c2 { animation: hzC2 10s steps(1) 1.5s infinite both; }
-  .hz.is-on .hz-c3 { animation: hzC3 10s steps(1) 1.5s infinite both; }
-  .hz.is-paused, .hz.is-paused * { animation-play-state: paused !important; }
-}
-@media (prefers-reduced-motion: reduce) { .hz-doc { opacity: 1; transform: translate(0px, 132px); } .hz-tag { opacity: 1; } .hz-pause { display: none !important; } }
-@keyframes hzRoom { from { opacity: 0; transform: translateY(-28px); } to { opacity: 1; transform: none; } }
-@keyframes hzRoof { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: none; } }
-/* The lease appears in Finanzas, goes down to Legal, and stops while three readings come out. */
-@keyframes hzDoc {
-  0% { opacity: 0; transform: scale(.4); } 5%, 10% { opacity: 1; transform: none; }
-  24%, 92% { opacity: 1; transform: translate(0px, 132px); } 97%, 100% { opacity: 0; transform: translate(0px, 132px) scale(.6); }
-}
-@keyframes hzT1 { 0%, 27% { opacity: 0; transform: translateX(-8px); } 31%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes hzT2 { 0%, 45% { opacity: 0; transform: translateX(-8px); } 49%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes hzT3 { 0%, 63% { opacity: 0; transform: translateX(-8px); } 67%, 92% { opacity: 1; transform: none; } 97%, 100% { opacity: 0; } }
-@keyframes hzC0 { 0% { opacity: 1; } 29%, 100% { opacity: 0; } }
-@keyframes hzC1 { 0% { opacity: 0; } 29% { opacity: 1; } 47%, 100% { opacity: 0; } }
-@keyframes hzC2 { 0%, 46% { opacity: 0; } 47% { opacity: 1; } 65%, 100% { opacity: 0; } }
-@keyframes hzC3 { 0%, 65% { opacity: 0; } 65%, 100% { opacity: 1; } }
-
-/* ---------- Reading screen: the contract's own lines get marked one by one ---------- */
-@media (prefers-reduced-motion: no-preference) {
-  .read-line { transition: background-color .5s ease, color .5s ease; }
-  .read-scan { animation: readScan 2.4s ease-in-out infinite; }
-}
-@keyframes readScan { 0% { transform: translateY(0); } 50% { transform: translateY(var(--scan, 220px)); } 100% { transform: translateY(0); } }
-
-/* Skeletons and the staged entrance of a finished review */
-.skel { display: block; background: #E6DDCD; }
-@media (prefers-reduced-motion: no-preference) {
-  .skel { animation: skel 1.4s ease-in-out infinite; }
-  .reveal { animation: reveal .5s cubic-bezier(.2,.8,.2,1) both; }
-  .choice, .decide { transition: background-color .15s ease, box-shadow .15s ease, border-color .15s ease; }
-}
-@keyframes skel { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-@keyframes reveal { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* contract pane */
+.doc { font-size: 14.5px; line-height: 1.65; color: var(--ink); }
+.doc p { margin: 0 0 10px; }
+.doc mark { cursor: pointer; }
+.doc mark.sel { box-shadow: 0 0 0 2px var(--brand); }
+.hl-falta { background: var(--info-bg); }
+.finding { border: 1px solid var(--line-soft); background: var(--card); border-radius: var(--r-card); }
+.finding.sel { border-color: var(--brand); box-shadow: inset 0 0 0 1px var(--brand); }
+.finding-head { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; background: none; border: 0; padding: 14px 16px; cursor: pointer; color: var(--ink); min-height: 44px; }
+.num { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; font: 600 12px/1 var(--font); flex: none; }
+.group-head { display: flex; align-items: center; gap: 10px; }
+.dialog-back { position: fixed; inset: 0; background: rgba(16, 24, 22, .55); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.dialog { background: var(--card); border-radius: 22px; width: min(620px, 100%); max-height: calc(100vh - 32px); overflow: auto; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 20px; z-index: 60; background: var(--brand-strong); color: var(--on-strong); border-radius: 999px; padding: 8px 8px 8px 20px; display: flex; align-items: center; gap: 12px; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); max-width: calc(100vw - 32px); }
+.toast button { color: var(--on-strong); border: 1px solid rgba(255,255,255,.3); background: transparent; border-radius: 999px; min-height: 36px; padding: 4px 14px; font-weight: 600; cursor: pointer; }
+@keyframes haus-pulse { 0%, 100% { opacity: 1 } 50% { opacity: .45 } }
+.pulse { animation: haus-pulse 1.4s ease-in-out infinite; }
 
 @media print {
-  .no-print { display: none !important; }
-  .finding { border-color: #CDBFAE !important; box-shadow: none !important; }
-  .finding [hidden] { display: block !important; }
-  [data-findings] > div[hidden] { display: block !important; }
-  .reveal { animation: none !important; opacity: 1 !important; transform: none !important; }
-  .report-sheet { padding-bottom: 0 !important; }
-  a[href^="#"] { text-decoration: none; }
-  body { background: white; font-size: 10.5pt; }
-  .report-sheet { border: 0 !important; box-shadow: none !important; }
-  .report h2 { break-after: avoid; }
-  .finding { break-inside: avoid; }
+  .side, .topbar, .no-print { display: none !important; }
+  .content { padding: 0; }
 }
+
+.skip:focus { top: 12px; }
+.lg-split { grid-template-columns: minmax(0, 1fr); }
+.mobile-only { display: none; }
+@media (min-width: 1100px) { .lg-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); } }
+@media (max-width: 1099px) { .mobile-only { display: inline-flex; margin-bottom: 10px; } .desktop-only { display: none; } .doc-col > div { position: static !important; } }
+.nav-item.soon { min-height: 36px; padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
+@media (hover: none), (max-width: 760px) { .desktop-keys { display: none; } }
