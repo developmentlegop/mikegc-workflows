@@ -31,8 +31,18 @@ export function BrandProvider({ tenant, children }: { tenant: Brand; children: R
 
   useEffect(() => {
     apply(brand);
-    const base = document.title.split(' · ').slice(1).join(' · ') || 'Revisión de contratos';
-    document.title = `${brand.name} · ${base}`;
+    // Next 16 streams the page <title> after hydration, which used to put "HAUS" back over a
+    // white-label name. Keep the brand name in front whenever the title changes.
+    const keepBrandInTitle = () => {
+      const current = document.title;
+      const base = current.split(' · ').slice(1).join(' · ') || 'Revisión de contratos';
+      const wanted = `${brand.name} · ${base}`;
+      if (current !== wanted) document.title = wanted;
+    };
+    keepBrandInTitle();
+    const observer = new MutationObserver(keepBrandInTitle);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
   }, [brand]);
 
   const setOverride = useCallback((b: Brand | null) => {
