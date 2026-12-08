@@ -8,28 +8,30 @@ import { BrandProvider } from './components/brand';
 // Instrument Sans is the typeface inhaustech.com ships; next/font self-hosts it at build time.
 const haus = Instrument_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--font-haus', display: 'swap' });
 
-function activeTenant() {
-  return tenantForHost(headers().get('host')) || getTenant(cookies().get(ORG_COOKIE)?.value);
+// Next 16: headers() and cookies() are async.
+async function activeTenant() {
+  const [h, c] = await Promise.all([headers(), cookies()]);
+  return tenantForHost(h.get('host')) || getTenant(c.get(ORG_COOKIE)?.value);
 }
 
 /** Absolute origin of this request (behind Railway's proxy), so og:image is not resolved against localhost. */
-function requestOrigin(): URL | undefined {
-  const h = headers();
+async function requestOrigin(): Promise<URL | undefined> {
+  const h = await headers();
   const host = (h.get('x-forwarded-host') || h.get('host') || '').split(',')[0].trim();
   if (!host || /^(localhost|127\.|0\.0\.0\.0)/.test(host)) return undefined;
   const proto = (h.get('x-forwarded-proto') || 'https').split(',')[0].trim();
   try { return new URL(`${proto === 'http' ? 'http' : 'https'}://${host}`); } catch { return undefined; }
 }
 
-export function generateMetadata(): Metadata {
-  const t = activeTenant();
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await activeTenant();
   const isDefault = t.slug === 'haus';
   const title = `${t.name} · Revisión de contratos`;
   const description = isDefault
     ? 'HAUS revisa tu contrato desde tu lado de la mesa: la cláusula, la regla detrás de cada punto y lo que tu abogado debe decidir.'
     : `Revisión preliminar de contratos de ${t.name}, desde el lado de quien firma.`;
   return {
-    metadataBase: requestOrigin(),
+    metadataBase: await requestOrigin(),
     title,
     description,
     icons: t.logoUrl ? { icon: t.logoUrl } : { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }], apple: '/apple-touch-icon.png' },
@@ -46,8 +48,8 @@ export const viewport: Viewport = { themeColor: '#EDE7DA' };
 // Applies a brand saved in this browser before first paint, so there is no flash of the default colours.
 const overrideScript = `try{var b=localStorage.getItem('${BRAND_OVERRIDE_KEY}:css');if(b){b.split(';').forEach(function(p){var i=p.indexOf(':');if(i>0)document.documentElement.style.setProperty(p.slice(0,i),p.slice(i+1))})}}catch(e){}`;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const tenant = activeTenant();
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const tenant = await activeTenant();
   return (
     <html lang="es" className={haus.variable} style={Object.fromEntries(cssVarsText(tenant).split(';').filter(p => p.includes(':')).map(p => p.split(':'))) as any}>
       <head>

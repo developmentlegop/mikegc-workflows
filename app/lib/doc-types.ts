@@ -127,7 +127,7 @@ export function describePerspective(docTypeId: string, p: Perspective | null | u
   if (!p) return '';
   const party = getParty(docTypeId, p.partyId);
   const who = party?.label || p.customLabel || '';
-  const name = p.partyName ? ` — ${p.partyName}` : '';
+  const name = p.partyName ? ` · ${p.partyName}` : '';
   switch (p.mode) {
     case 'party':
       return `${who}${name}`;

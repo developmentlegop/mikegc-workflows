@@ -31,7 +31,8 @@ export const DEFAULT_BRAND: Brand = {
   dark: '#2A1A14',
   accent: '#86D3A3',
   tagline: 'HAUS es el asistente legal y comercial para empresas que trabajan con abogados in-house y fraccionales.',
-  contactEmail: 'info@thelegop.com',
+  // The public demo shows no real phone numbers or e-mail addresses (project rule).
+  contactEmail: '',
   contactPhone: '',
   website: 'https://inhaustech.com',
   footerNote: '',

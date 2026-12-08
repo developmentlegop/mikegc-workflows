@@ -4,7 +4,8 @@ import { DEFAULT_SLUGS, ORG_COOKIE, TENANTS } from './lib/brand';
 // "?org=<slug>" selects a tenant brand and remembers it in a cookie; "?org=haus" goes back to HAUS.
 // No redirect: behind a proxy the internal host would leak into the Location header. Instead the
 // cookie is applied to this same request, so the page renders with the chosen brand right away.
-export function middleware(request: NextRequest) {
+// Next 16 renamed middleware to proxy (same behaviour).
+export function proxy(request: NextRequest) {
   const org = request.nextUrl.searchParams.get('org');
   if (org === null) return NextResponse.next();
   const valid = TENANTS.some(t => t.slug === org) && !DEFAULT_SLUGS.includes(org);
