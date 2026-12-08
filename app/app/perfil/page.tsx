@@ -74,7 +74,7 @@ export default function ProfilePage() {
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <label htmlFor="name" className="field-label">Nombre</label>
-                  <input id="name" className="field-input" value={p.name} maxLength={80} onChange={e => set('name', e.target.value)} placeholder="Por ejemplo: Mauricio Duarte" />
+                  <input id="name" className="field-input" value={p.name} maxLength={80} onChange={e => set('name', e.target.value)} placeholder="Por ejemplo: Ana Pérez" />
                 </div>
                 <div>
                   <label htmlFor="country" className="field-label">País cuya ley aplica normalmente</label>
@@ -126,7 +126,7 @@ export default function ProfilePage() {
               <div>
                 <label htmlFor="notes" className="field-label">Algo más que debamos tener en cuenta</label>
                 <textarea id="notes" rows={3} maxLength={500} className="field-input resize-none" value={p.notes} onChange={e => set('notes', e.target.value)}
-                  placeholder="Por ejemplo: represento casi siempre a propietarios; señala siempre el IVA." />
+                  placeholder="Por ejemplo: represento casi siempre a propietarios. Señala siempre el IVA." />
                 <p className="mt-1 text-right text-[.8rem] tabular-nums text-muted">{p.notes.length}/500</p>
               </div>
             </section>

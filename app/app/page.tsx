@@ -126,7 +126,7 @@ export default function Home() {
                         </li>
                       ))}
                     </ul>
-                    <Link href={`/analizar?ejemplo=arrendamiento&lado=${SEAT_PARAM[r.seat]}&auto=1`} className="text-link mt-1 text-[.92rem]">Ver la revisión completa como {r.seat.toLowerCase()} <span aria-hidden="true">→</span></Link>
+                    <Link href={`/analizar?ejemplo=arrendamiento&lado=${SEAT_PARAM[r.seat]}&auto=1`} className="text-link mt-1 inline-flex min-h-[28px] items-center text-[.92rem]">Ver la revisión completa como {r.seat.toLowerCase()} <span aria-hidden="true">→</span></Link>
                   </div>
                   <CoverArt kind={r.art} />
                 </article>

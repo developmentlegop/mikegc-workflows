@@ -197,7 +197,7 @@ function FindingCard({ f, n, passage, decision, onDecide, active, delay }: {
           <blockquote className="border-b border-rule bg-paper py-5 pl-6 pr-5 md:border-b-0 md:border-r">
             <p className="t-micro mb-2 font-semibold uppercase tracking-[.06em] text-muted">En el contrato</p>
             <p className="t-small whitespace-pre-line leading-relaxed text-body">{shown}</p>
-            {long && <button type="button" onClick={() => setOpen(o => !o)} className="text-link no-print mt-2 t-small">{open ? 'Ver menos' : 'Ver la cláusula completa'}</button>}
+            {long && <button type="button" onClick={() => setOpen(o => !o)} className="text-link no-print mt-2 inline-flex min-h-[28px] items-center t-small">{open ? 'Ver menos' : 'Ver la cláusula completa'}</button>}
           </blockquote>
         )}
         <div className="flex flex-col gap-3 py-5 pl-6 pr-5">
@@ -310,7 +310,7 @@ export function AnalysisReport({ result, meta, seats = [] }: { result: string; m
       all.map((x, i) => `| ${i + 1} | ${x.f.clause} | ${x.f.finding.replace(/\|/g, '/')} | ${x.f.proposal || '—'} | ${decisions[x.key] || 'Pendiente'} |`).join('\n')
     : '';
   const header = `# ${meta.workflowName}: ${meta.documentName}\n\n- Leído como: ${meta.seat}\n- Preparado por: ${meta.brandName}${meta.preparedFor ? ` para ${meta.preparedFor}` : ''}\n- Fecha: ${new Date().toLocaleDateString('es-GT')}\n${verdict ? `- Propuesta general: ${verdict.line}\n` : ''}\n`;
-  const full = header + result + decisionsMd + `\n\n---\n${meta.brandName} prepara el primer análisis; la decisión final es de tu abogado.\n`;
+  const full = header + result + decisionsMd + `\n\n---\n${meta.brandName} prepara el primer análisis. La decisión final es de tu abogado.\n`;
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(full); } catch {
@@ -384,7 +384,7 @@ export function AnalysisReport({ result, meta, seats = [] }: { result: string; m
           {seats.length > 0 ? (
             <div className="-mx-5 flex min-w-0 items-center gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0" role="group" aria-label="Leer desde otra posición">
               <span className="t-small mr-1 shrink-0 font-semibold text-ink-900">Léelo como</span>
-              <span className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-ink-900 px-4 t-small font-semibold text-linen" aria-current="true">{meta.seat.split(' — ')[0]}</span>
+              <span className="inline-flex min-h-[40px] shrink-0 items-center rounded-full bg-ink-900 px-4 t-small font-semibold text-linen" aria-current="true">{meta.seat.split(' · ')[0]}</span>
               {seats.map(s => (
                 <button key={s.key} type="button" onClick={s.onPick}
                   className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border-[1.5px] border-ink-900 bg-transparent px-4 t-small font-semibold text-ink-900 transition-colors hover:bg-white">
@@ -473,7 +473,7 @@ export function AnalysisReport({ result, meta, seats = [] }: { result: string; m
       )}
 
       <footer className="t-small mt-12 flex flex-col gap-2 border-t border-line pt-5 text-muted sm:flex-row sm:items-center sm:justify-between">
-        <span>{meta.brandName} prepara el primer análisis; la decisión final es de tu abogado. No sustituye su opinión sobre tu caso.</span>
+        <span>{meta.brandName} prepara el primer análisis. La decisión final es de tu abogado, y no sustituye su opinión sobre tu caso.</span>
         {meta.seconds ? <span className="no-print shrink-0 tabular-nums">Listo en {meta.seconds} s</span> : null}
       </footer>
 

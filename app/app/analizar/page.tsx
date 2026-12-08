@@ -202,7 +202,7 @@ export default function AnalyzePage() {
         <main id="contenido" className="pb-28 lg:pb-20">
           <div className="container-page max-w-[1240px] pt-4 sm:pt-6">
             <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-3 sm:mb-6">
-              <button onClick={() => setPhase('setup')} className="text-link t-small"><span aria-hidden="true">← </span>Cambiar documento o posición</button>
+              <button onClick={() => setPhase('setup')} className="text-link inline-flex min-h-[28px] items-center t-small"><span aria-hidden="true">← </span>Cambiar documento o posición</button>
               <span className="t-small hidden text-muted sm:inline">{wf.name}</span>
             </div>
             <AnalysisReport result={result} seats={seats}
@@ -258,7 +258,7 @@ export default function AnalyzePage() {
                   <li key={t} className="flex items-center gap-2"><span className="flex h-6 w-6 items-center justify-center bg-ink-900 t-micro font-semibold text-linen">{i + 1}</span>{t}</li>
                 ))}
               </ol>
-              <button type="button" onClick={dismissFirstRun} className="text-link t-small self-start sm:self-auto">Entendido</button>
+              <button type="button" onClick={dismissFirstRun} className="text-link inline-flex min-h-[28px] items-center t-small self-start sm:self-auto">Entendido</button>
             </div>
           </div>
         )}
@@ -397,7 +397,7 @@ export default function AnalyzePage() {
                             <select id="client" className="field-input" value={perspective.partyId || ''}
                               onChange={e => setPerspective({ mode: 'advisor', partyId: e.target.value || undefined, partyName: nameFor(e.target.value) || undefined })}>
                               <option value="">Elige la parte que representas…</option>
-                              {docType.parties.map(p => <option key={p.id} value={p.id}>{p.label}{nameFor(p.id) ? ` — ${nameFor(p.id)}` : ''}</option>)}
+                              {docType.parties.map(p => <option key={p.id} value={p.id}>{p.label}{nameFor(p.id) ? ` · ${nameFor(p.id)}` : ''}</option>)}
                             </select>
                           ) : (
                             <input id="client" className="field-input" placeholder="Nombre o papel de tu cliente" value={perspective.customLabel || ''}
@@ -470,12 +470,12 @@ export default function AnalyzePage() {
               )}
               <div className="flex items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5">
                 <p className="t-micro order-1 min-w-0 flex-1 text-body lg:order-2 lg:text-center" aria-live="polite">
-                  {missing || <><span className="lg:text-muted">Se revisará como: </span><span className="font-semibold text-ink-900 lg:hidden">{(seatLabel || '').split(' — ')[0]}</span><span className="hidden font-semibold text-ink-900 lg:inline">{seatLabel}</span></>}
+                  {missing || <><span className="lg:text-muted">Se revisará como: </span><span className="font-semibold text-ink-900 lg:hidden">{(seatLabel || '').split(' · ')[0]}</span><span className="hidden font-semibold text-ink-900 lg:inline">{seatLabel}</span></>}
                 </p>
                 <Button className="order-2 shrink-0 lg:order-1 lg:w-full" disabled={!canRun} onClick={() => run()}>{runLabel}</Button>
               </div>
             </div>
-            <p className="mt-4 hidden px-1 t-micro leading-relaxed text-muted lg:block">No guardamos tus documentos. {brand.name} prepara el primer análisis; la decisión final es de tu abogado.</p>
+            <p className="mt-4 hidden px-1 t-micro leading-relaxed text-muted lg:block">No guardamos tus documentos. {brand.name} prepara el primer análisis. La decisión final es de tu abogado.</p>
           </aside>
         </div>
       </main>

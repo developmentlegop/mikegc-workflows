@@ -161,7 +161,7 @@ export default function BrandSettingsPage() {
                 {TENANTS.map(t => (
                   <li key={t.slug} className="flex items-center justify-between gap-3 py-3">
                     <BrandLogo brand={t} size="sm" />
-                    {tenant.slug === t.slug ? <span className="pill pill-ok">Activa</span> : <a href={`/?org=${t.slug}`} className="text-link shrink-0 text-[.95rem]">Abrir <span aria-hidden="true">→</span></a>}
+                    {tenant.slug === t.slug ? <span className="pill pill-ok">Activa</span> : <a href={`/?org=${t.slug}`} className="text-link inline-flex min-h-[28px] shrink-0 items-center text-[.95rem]">Abrir <span aria-hidden="true">→</span></a>}
                   </li>
                 ))}
               </ul>
