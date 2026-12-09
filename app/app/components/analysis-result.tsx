@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Button } from './ui';
+import { useProfile } from './use-profile';
 
 // ---------- parsing the Markdown the model returns ----------
 
@@ -240,6 +241,9 @@ type Filter = 'todos' | 'alto' | 'pendientes';
 export function AnalysisReport({ result, meta, seats = [] }: { result: string; meta: ReportMeta; seats?: SeatOption[] }) {
   const [copied, setCopied] = useState(false);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  // The verdict speaks the way the profile asks: usted when the tone is formal.
+  const [profile] = useProfile();
+  const formal = profile.tone === 'formal';
   const [filter, setFilter] = useState<Filter>('todos');
   const [active, setActive] = useState(0);
   const exportRef = useRef<HTMLDivElement>(null);
@@ -271,8 +275,8 @@ export function AnalysisReport({ result, meta, seats = [] }: { result: string; m
   const rest = report.sections.filter((s, i) => !s.findings && i !== posIdx);
 
   const verdict = !all.length ? null
-    : nNo > 0 ? { line: 'No lo firmes así.', sub: `Hay ${nNo === 1 ? 'un punto' : `${nNo} puntos`} que conviene resolver antes de firmar.` }
-    : nNeg > 0 ? { line: 'Negócialo antes de firmar.', sub: `${nNeg === 1 ? 'Un punto merece' : `${nNeg} puntos merecen`} una contrapropuesta.` }
+    : nNo > 0 ? { line: formal ? 'No lo firme así.' : 'No lo firmes así.', sub: `Hay ${nNo === 1 ? 'un punto' : `${nNo} puntos`} que conviene resolver antes de firmar.` }
+    : nNeg > 0 ? { line: formal ? 'Negócielo antes de firmar.' : 'Negócialo antes de firmar.', sub: `${nNeg === 1 ? 'Un punto merece' : `${nNeg} puntos merecen`} una contrapropuesta.` }
     : { line: 'Se puede firmar, con atención.', sub: 'No encontramos puntos que pidan negociar.' };
 
   const setDecision = (key: string, d: Decision | undefined) => setDecisions(prev => { const next = { ...prev }; if (d) next[key] = d; else delete next[key]; return next; });
